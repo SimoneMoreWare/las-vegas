@@ -16,6 +16,10 @@ On render.com choose New > Blueprint and select this repository: `render.yaml` h
 Any host that keeps one Node process running works. Use a single instance: tables live in memory
 and are lost when the server restarts.
 
+Table creation and joining are limited per address. Behind a proxy, set `CLIENT_IP_HEADER` to the header
+the proxy fills with the visitor's address (`cf-connecting-ip` on Render, already in `render.yaml`);
+otherwise every visitor looks like the same one.
+
 ## Rules
 
 - French deck without jokers, an ante, 3 cards each, 5 face down in the middle.

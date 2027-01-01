@@ -5,7 +5,7 @@ Chips stay pretend in everything below. Each section is in priority order.
 ## First
 - [ ] Try the game on real phones (iPhone and Android), including locked screens and switching between Wi-Fi and mobile data
 - [ ] Try a whole evening on the chosen host with 5 or more players
-- [ ] Rate-limit table creation and joining per IP address (codes are only 4 letters)
+- [x] Rate-limit table creation and joining per IP address (codes are only 4 letters)
 
 ## Variants (chosen by whoever creates the table)
 - [ ] Four cards each instead of three
@@ -24,11 +24,11 @@ the discard rule. More cards each lowers the maximum number of players (52 cards
 - [ ] Host can remove a player, pause, and change the ante between hands
 - [ ] Evening leaderboard: won or lost net of rebuys, number of Las Vegas
 - [ ] History of recent hands
-- [ ] Quick reactions and sounds, with an off switch
+- [x] Quick reactions and sounds, with an off switch
 - [ ] Add computer players to an online table when few people are around
 - [ ] Tournament mode: rising ante, no rebuys, last one standing wins
 - [ ] Spectator mode
-- [ ] Install to the Home Screen (manifest and icon)
+- [x] Install to the Home Screen (manifest and icon)
 - [ ] More languages
 
 ## Accounts and saved chips

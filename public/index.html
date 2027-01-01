@@ -6,6 +6,10 @@
 <meta name="claude:search" content="Las Vegas card game in English and Italian, a relative of hi-lo poker: three cards in hand, five face down on the table, matching ranks are discarded, high and low split the pot. Play with pretend chips against the computer or at a multiplayer table. Burgundy felt, a 1950s light-bulb sign, made for phones.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#3a0a1c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Las Vegas">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700&family=Yellowtail&display=swap">
 <style>
 :root{--deep:#3a0a1c;--felt:#7c1534;--felt2:#96203f;--cream:#fff6e4;--ink:#2a0a14;--gold:#ffc63a;--teal:#5fe0d0;--soft:#f0c3c6}
@@ -81,6 +85,13 @@ main{flex:1;overflow-y:auto;background:radial-gradient(ellipse at 50% 45%,var(--
 #raise output{font:700 28px/1 "Barlow Condensed",sans-serif;color:var(--gold);text-align:center}
 #raise .row{gap:6px}#raise .row button{padding:0 4px;min-height:44px}
 input[type=range]{accent-color:var(--gold);padding:0;border:0;background:none;height:44px}
+#felt{flex:1;min-height:0;position:relative;display:flex}#felt main{padding-bottom:58px}
+.round{position:absolute;bottom:10px;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:#5b0d25;display:grid;place-content:center;font-size:23px}
+#reactBtn{left:20px}#sound{right:20px}.round svg{width:24px;height:24px;fill:none;stroke:var(--cream);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
+#reacts{position:absolute;left:14px;bottom:64px;display:flex;background:var(--cream);border-radius:28px;padding:4px;box-shadow:0 4px 14px #1d040d99;z-index:3}
+#reacts button{width:46px;height:46px;min-height:0;padding:0;background:none;font-size:27px}
+.pop{position:fixed;font-size:46px;line-height:1;pointer-events:none;z-index:8;transform:translate(-50%,-50%)}
 #toast{position:fixed;left:16px;right:16px;bottom:96px;margin:auto;width:fit-content;max-width:420px;background:var(--cream);color:var(--ink);padding:12px 16px;border-radius:12px;font-weight:600;z-index:9}
 dialog{border:0;border-radius:20px;background:var(--cream);color:var(--ink);max-width:440px;width:calc(100% - 32px);padding:20px;max-height:86vh;overflow:auto}
 dialog::backdrop{background:#1d040dd0}dialog h2{margin:0 0 10px;font-size:22px}dialog button{margin-top:16px;width:100%}
@@ -116,6 +127,8 @@ dialog .line{box-shadow:inset 0 0 0 2px var(--felt);color:var(--felt)}
       <button id="create" data-t="create"></button>
     </div>
   </div>
+  <button id="install" class="line" data-t="install" hidden></button>
+  <p id="iosHint" data-t="iosHint" hidden style="margin:0"></p>
   <p id="offline" hidden style="margin:0" data-t="offline"></p>
   <button id="solo" class="line" data-t="solo"></button>
   <details><summary data-t="howTo"></summary><div class="rulesText"></div></details>
@@ -123,10 +136,14 @@ dialog .line{box-shadow:inset 0 0 0 2px var(--felt);color:var(--felt)}
 
 <section id="game" hidden>
   <header><b>Las Vegas</b><button id="share"></button><button id="help" data-t="rules"></button><button id="exit" data-t="exit"></button></header>
-  <main>
+  <div id="felt"><main>
     <div id="foes"></div>
     <div id="center"><div id="pot"></div><div id="board"></div><div id="msg" aria-live="polite"></div></div>
   </main>
+    <div id="reacts" hidden></div>
+    <button id="reactBtn" class="round" data-ta="react" aria-expanded="false" aria-controls="reacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c2 2.6 6 2.6 8 0M9 9.5v.1M15 9.5v.1"/></svg></button>
+    <button id="sound" class="round" data-ta="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+  </div>
   <div id="me">
     <div id="clock"><i></i></div>
     <div id="mine"><div id="hand"></div><div id="info"></div></div>
@@ -169,6 +186,8 @@ const TEXT = {
   en: {
     tagline: 'high, low or all', yourName: 'Your name', nameHint: 'What friends call you', tableCode: 'Table code', join: 'Join', ante: 'Ante', stack: 'Starting chips',
     create: 'Create a table', offline: 'This page is the practice version. Playing with friends needs the game server.', solo: 'Practise against the computer',
+    react: 'Reactions', r_clap: 'Applause', r_laugh: 'Laugh', r_shock: 'Shock', r_angry: 'Angry', r_luck: 'Good luck', r_money: 'Money gone', sound: 'Sounds',
+    install: 'Add to the Home Screen', iosHint: 'To keep the game on your iPhone: Share, then Add to Home Screen.', err_slow_down: 'Too many attempts, wait a few minutes',
     howTo: 'How to play', rules: 'Rules', exit: 'Exit', amount: 'Bet amount', min: 'Minimum', half: '½ pot', pot: 'Pot', gotIt: 'Got it',
     quitTitle: 'Leave the table?', quitText: 'If a hand is running you fold, and you lose the chips in front of you.', leave: 'Leave the table', stay: 'Stay',
     reconnecting: 'Reconnecting…', invite: 'Invite $', offlineP: 'Disconnected', waiting: 'Waiting', dealer: 'Dealer', chips: '$ chips', anteIs: 'Ante $', potIs: 'Pot $',
@@ -193,6 +212,8 @@ const TEXT = {
   it: {
     tagline: 'massimo o minimo', yourName: 'Il tuo nome', nameHint: 'Come ti chiamano al tavolo', tableCode: 'Codice tavolo', join: 'Entra', ante: 'Posta', stack: 'Fiches a testa',
     create: 'Crea un tavolo', offline: 'Questa pagina è la versione di allenamento. Per giocare con gli amici serve il server del gioco.', solo: 'Allenati contro il computer',
+    react: 'Reazioni', r_clap: 'Applauso', r_laugh: 'Risata', r_shock: 'Sorpresa', r_angry: 'Rabbia', r_luck: 'Buona fortuna', r_money: 'Soldi volati', sound: 'Suoni',
+    install: 'Aggiungi alla schermata Home', iosHint: 'Per tenere il gioco sull’iPhone: Condividi, poi Aggiungi alla schermata Home.', err_slow_down: 'Troppi tentativi, aspetta qualche minuto',
     howTo: 'Come si gioca', rules: 'Regole', exit: 'Esci', amount: 'Importo della puntata', min: 'Minimo', half: '½ piatto', pot: 'Piatto', gotIt: 'Ho capito',
     quitTitle: 'Lasci il tavolo?', quitText: 'Se la mano è in corso passi, e perdi le fiches che hai davanti.', leave: 'Lascia il tavolo', stay: 'Resto',
     reconnecting: 'Mi sto ricollegando…', invite: 'Invita $', offlineP: 'Non collegato', waiting: 'Aspetta', dealer: 'Mazziere', chips: '$ fiches', anteIs: 'Posta $', potIs: 'Piatto $',
@@ -223,6 +244,7 @@ function setLang(l) {
   lang = l; document.documentElement.lang = l;
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); el.setAttribute('aria-label', t(el.dataset.tp)); });
+  document.querySelectorAll('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
   document.querySelectorAll('.rulesText').forEach(el => el.innerHTML = '<ul>' + TEXT[l].list.map(x => `<li>${x}</li>`).join('') + '</ul>');
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
   if (v) render(v);
@@ -231,6 +253,61 @@ document.querySelectorAll('[data-lang]').forEach(el => el.onclick = () => { stor
 
 function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3200); }
 function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+
+/* ---- Sounds: made on the spot, nothing to download ---- */
+let audio = null, soundOn = store.get('sound') !== false;
+// Phones only allow sound after a touch.
+addEventListener('pointerdown', () => { if (!soundOn) return; try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume().catch(() => {}); } catch {} }, true);
+function tone(freq, at, len, type = 'triangle', vol = .16) {
+  const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime + at;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.0001, s + len);
+  o.connect(g).connect(audio.destination); o.start(s); o.stop(s + len);
+}
+function noise(len, freq) {
+  const b = audio.createBuffer(1, audio.sampleRate * len, audio.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = .5;
+  s.connect(f).connect(g).connect(audio.destination); s.start();
+}
+const SOUNDS = {
+  card: () => noise(.13, 2200), chips: () => [0, .05, .09].forEach((a, i) => tone(2100 + i * 380, a, .07, 'sine', .1)),
+  turn: () => { tone(660, 0, .16); tone(880, .12, .24); }, win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .32)),
+  vegas: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .11, .4, 'square', .07)), pop: () => tone(520, 0, .1, 'sine')
+};
+function play(k) { if (soundOn && audio?.state === 'running' && !document.hidden) try { SOUNDS[k](); } catch {} }
+let heard = null;
+function soundsFor(s) {
+  const now = { hand: s.hand, shown: s.board.filter(Boolean).length, seq: s.turnSeq, phase: s.phase, pot: s.pot }, was = heard;
+  heard = now;
+  if (!was) return;
+  if (now.phase === 'end' && was.phase !== 'end') return play(s.result.wins.some(w => w.tags.includes('vegas')) ? 'vegas' : s.result.wins.some(w => w.id === s.me) ? 'win' : 'card');
+  if (now.hand !== was.hand || now.shown > was.shown) play('card');
+  else if (now.pot > was.pot) play('chips');
+  if (s.options && now.seq !== was.seq) play('turn');
+}
+const showSound = () => $('sound').setAttribute('aria-pressed', soundOn);
+$('sound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); showSound(); play('pop'); };
+showSound();
+
+/* ---- Reactions ---- */
+const REACT = { clap: '👏', laugh: '😂', shock: '😱', angry: '😡', luck: '🍀', money: '💸' };
+$('reacts').innerHTML = Object.entries(REACT).map(([k, e]) => `<button data-k="${k}" data-ta="r_${k}">${e}</button>`).join('');
+const openReacts = on => { $('reacts').hidden = !on; $('reactBtn').setAttribute('aria-expanded', on); };
+$('reactBtn').onclick = () => openReacts($('reacts').hidden);
+$('reacts').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k) { openReacts(false); link?.send('react', { kind: k }); } };
+addEventListener('pointerdown', e => { if (!e.target.closest('#reacts,#reactBtn')) openReacts(false); });
+function popReaction({ id, kind }) {
+  if (!v || !Object.hasOwn(REACT, kind)) return;
+  const el = id === v.me ? $('info') : document.querySelector(`[data-pid="${CSS.escape(id)}"]`);
+  if (!el) return;
+  const r = el.getBoundingClientRect(), b = document.createElement('div');
+  b.className = 'pop'; b.textContent = REACT[kind]; b.style.left = r.left + r.width / 2 + 'px'; b.style.top = r.top + r.height / 2 + 'px';
+  document.body.append(b); setTimeout(() => b.remove(), 1900); play('pop');
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    b.animate?.([{ transform: 'translate(-50%,-50%) scale(.3)' }, { transform: 'translate(-50%,-50%) scale(1.15)', offset: .12 }, { transform: 'translate(-50%,-60%) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-130%)', opacity: 0 }], 1900);
+}
 
 /* ---- Connections: server or local table ---- */
 async function post(name, body) {
@@ -246,6 +323,7 @@ function online(seat) {
   const open = () => {
     es = new EventSource(`api/stream?code=${seat.code}&token=${seat.token}`);
     es.onmessage = e => { if (!closed) render(JSON.parse(e.data)); };
+    es.addEventListener('react', e => { if (!closed) popReaction(JSON.parse(e.data)); });
     es.onerror = () => {
       if (closed) return;
       es.close(); clearTimeout(retry);
@@ -288,7 +366,8 @@ function render(s) {
   v = s; s.at ??= Date.now();
   const left = s.left == null ? null : Math.max(0, s.left - (Date.now() - s.at));
   $('home').hidden = true; $('game').hidden = false;
-  $('share').hidden = !!s.solo;
+  soundsFor(s);
+  $('share').hidden = $('reactBtn').hidden = !!s.solo;
   if (s.code) $('share').textContent = t('invite', s.code);
   const me = s.players.find(p => p.id === s.me), end = s.phase === 'end', wins = end ? s.result.wins : [];
   const won = id => wins.some(w => w.id === id);
@@ -298,7 +377,7 @@ function render(s) {
     const shown = end && s.result.showdown && p.inHand && !p.folded, kept = p.cards.filter(c => c && !c.gone);
     const state = !p.connected ? t('offlineP') : shown ? (kept.length ? `<em class="lo">${low(kept)}</em> / <em class="hi">${high(kept)}</em>` : 'Las Vegas!')
       : p.last ? t('did_' + p.last) + (p.bet ? ' ' + num(p.bet) : '') : !p.inHand && s.phase !== 'lobby' ? t('waiting') : p.id === s.dealer && s.phase !== 'lobby' ? t('dealer') : ' ';
-    return `<div class="foe${p.folded || !p.connected || (!p.inHand && s.phase !== 'lobby') ? ' out' : ''}${p.id === s.turn ? ' turn' : ''}${won(p.id) ? ' won' : ''}"><strong>${esc(p.name)}</strong>
+    return `<div data-pid="${esc(p.id)}" class="foe${p.folded || !p.connected || (!p.inHand && s.phase !== 'lobby') ? ' out' : ''}${p.id === s.turn ? ' turn' : ''}${won(p.id) ? ' won' : ''}"><strong>${esc(p.name)}</strong>
       <div class="minis">${p.cards.map(c => c ? `<div class="mini${red(c)}${c.gone ? ' gone' : ''}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>` : '<div class="mini back"></div>').join('')}</div>
       <span>${t('chips', num(p.chips))}</span><span>${state}</span></div>`;
   }).join(''));
@@ -387,7 +466,7 @@ $('acts').onclick = e => {
 
 /* ---- Joining and leaving ---- */
 function home(leave) {
-  link?.close(leave); link = null; v = null; lastHand = null; $('hand')._k = null;
+  link?.close(leave); link = null; v = null; heard = null; openReacts(false); lastHand = null; $('hand')._k = null;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   $('game').hidden = true; $('home').hidden = false;
 }
@@ -418,6 +497,12 @@ $('share').onclick = async () => {
     else { await navigator.clipboard.writeText(url); toast(t('copied')); }
   } catch (e) { if (e.name !== 'AbortError') toast(url); }
 };
+/* ---- Home Screen install ---- */
+let installer = null;
+const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('install').hidden = false; });
+$('install').onclick = async () => { $('install').hidden = true; try { await installer.prompt(); } catch {} };
+
 setLang(lang);
 $('name').value = store.get('name') || '';
 const invited = () => { const c = location.hash.slice(1).toUpperCase(); if (/^[A-Z]{4}$/.test(c)) $('codeIn').value = c; };
@@ -426,6 +511,7 @@ invited(); addEventListener('hashchange', invited);
   let ok = false;
   try { ok = (await (await fetch('api/ping')).json()).lasvegas === true; } catch {}
   $('online').hidden = !ok; $('offline').hidden = ok;
+  $('iosHint').hidden = !(ok && !installed && /iPhone|iPad/.test(navigator.userAgent));
   const seat = store.get('seat'), c = $('codeIn').value;
   if (ok && seat && !link && (!c || c === seat.code)) link = online(seat);
 })();

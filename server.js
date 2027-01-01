@@ -6,10 +6,36 @@ const { Game } = require('./public/engine.js');
 const PORT = process.env.PORT || 3000;
 const TURN_MS = +process.env.TURN_MS || 45000, AWAY_MS = +process.env.AWAY_MS || 12000, REVEAL_MS = +process.env.REVEAL_MS || 1300;
 const EMPTY_ROOM_MS = 30 * 60000, MAX_ROOMS = 500;
+// Per address. Friends often share one Wi-Fi address, so only wrong codes are counted tightly.
+const WINDOW_MS = 10 * 60000, LIMITS = { create: 20, join: 100, wrong: 20 };
+// Behind a proxy, the header it sets with the visitor's address. Never use one that visitors can set themselves.
+const IP_HEADER = (process.env.CLIENT_IP_HEADER || '').toLowerCase();
+const REACTIONS = ['clap', 'laugh', 'shock', 'angry', 'luck', 'money'], REACT_MS = 700;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const rooms = new Map();
 const fail = (status, m) => { throw Object.assign(new Error(m), { user: true, status }); };
-const FILES = { '/': ['index.html', 'text/html'], '/engine.js': ['engine.js', 'text/javascript'] };
+const FILES = {
+  '/': ['index.html', 'text/html; charset=utf-8'], '/engine.js': ['engine.js', 'text/javascript; charset=utf-8'],
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
+  '/icon-180.png': ['icon-180.png', 'image/png'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png']
+};
+
+const hits = new Map(); // "kind address" -> {n, until}
+function address(req) {
+  const ip = IP_HEADER ? req.headers[IP_HEADER] : req.socket.remoteAddress;
+  if (!ip) return null; // better no limit than one limit shared by every visitor
+  if (!ip.includes(':') || ip.startsWith('::ffff:')) return ip;
+  // One IPv6 home owns a whole /64, so count that.
+  const [head, tail] = ip.split('::'), a = head.split(':'), b = tail ? tail.split(':') : [];
+  return (tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b]).slice(0, 4).join(':');
+}
+const count = (kind, ip) => { const h = hits.get(kind + ' ' + ip); return h && h.until > Date.now() ? h.n : 0; };
+const full = (kind, ip) => ip && count(kind, ip) >= LIMITS[kind];
+function hit(kind, ip) {
+  if (!ip) return;
+  const n = count(kind, ip), key = kind + ' ' + ip;
+  hits.set(key, { n: n + 1, until: n ? hits.get(key).until : Date.now() + WINDOW_MS });
+}
 
 class Room {
   constructor(code, ante, stack) {
@@ -58,6 +84,13 @@ class Room {
       this.sync(); this.checkEmpty();
     });
   }
+  react(id, kind) {
+    const now = Date.now(), last = (this.reacted ??= new Map()).get(id) || 0;
+    if (now - last < REACT_MS) return;
+    this.reacted.set(id, now);
+    const m = `event: react\ndata: ${JSON.stringify({ id, kind })}\n\n`;
+    for (const set of this.streams.values()) for (const r of set) r.write(m);
+  }
   checkEmpty() { if (![...this.streams.values()].some(s => s.size)) this.emptySince = Date.now(); }
 }
 
@@ -67,22 +100,36 @@ const cleanName = n => {
 };
 const findRoom = code => rooms.get(String(code ?? '').toUpperCase()) || fail(404, 'no_table');
 function auth(b) {
-  const room = findRoom(b.code), id = room.tokens.get(b.token);
+  // Same answer whether or not the table exists, so this cannot be used to look for codes.
+  const room = rooms.get(String(b.code ?? '').toUpperCase()), id = room?.tokens.get(b.token);
   return id ? { room, id } : fail(404, 'not_seated');
 }
 
 const api = {
-  create(b) {
+  create(b, ip) {
+    if (full('create', ip)) fail(429, 'slow_down');
     if (rooms.size >= MAX_ROOMS) fail(503, 'too_many_tables');
     const ante = Number(b.ante), stack = Number(b.stack), name = cleanName(b.name);
     if (!Number.isInteger(ante) || !Number.isInteger(stack) || ante < 1 || stack < ante * 5 || stack > 1e6) fail(400, 'bad_stakes');
     let code;
     do code = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
     const room = new Room(code, ante, stack);
-    rooms.set(code, room);
+    rooms.set(code, room); hit('create', ip);
     return room.join(name);
   },
-  join(b) { return findRoom(b.code).join(cleanName(b.name)); },
+  join(b, ip) {
+    if (full('wrong', ip) || full('join', ip)) fail(429, 'slow_down');
+    const name = cleanName(b.name);
+    if (!rooms.has(String(b.code ?? '').toUpperCase())) hit('wrong', ip);
+    const seat = findRoom(b.code).join(name);
+    hit('join', ip);
+    return seat;
+  },
+  react(b) {
+    const { room, id } = auth(b);
+    if (!REACTIONS.includes(b.kind)) fail(400, 'bad_request');
+    room.react(id, b.kind); return {};
+  },
   check(b) { auth(b); return {}; },
   act(b) {
     const { room, id } = auth(b);
@@ -117,7 +164,7 @@ const server = http.createServer(async (req, res) => {
       }
       const f = Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
       if (!f) return json(res, 404, { error: 'not_found' });
-      res.writeHead(200, { 'content-type': f[1] + '; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+      res.writeHead(200, { 'content-type': f[1], 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
       return fs.createReadStream(path.join(__dirname, 'public', f[0])).pipe(res);
     }
     const name = url.pathname.replace('/api/', '');
@@ -125,7 +172,7 @@ const server = http.createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) { body += chunk; if (body.length > 2000) fail(413, 'too_large'); }
     let b; try { b = JSON.parse(body); } catch { fail(400, 'bad_request'); }
-    json(res, 200, api[name](b && typeof b === 'object' ? b : {}));
+    json(res, 200, api[name](b && typeof b === 'object' ? b : {}, address(req)));
   } catch (e) {
     if (!e.user) console.error(e);
     if (!res.headersSent) json(res, e.user ? e.status || 400 : 500, { error: e.user ? e.message : 'server_error' });
@@ -133,6 +180,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 setInterval(() => {
+  for (const [k, h] of hits) if (h.until <= Date.now()) hits.delete(k);
   for (const [code, r] of rooms) {
     if (r.emptySince && Date.now() - r.emptySince > EMPTY_ROOM_MS) { clearTimeout(r.timer); rooms.delete(code); continue; }
     for (const set of r.streams.values()) for (const s of set) s.write(': ping\n\n');

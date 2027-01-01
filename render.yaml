@@ -6,3 +6,7 @@ services:
     buildCommand: "true"
     startCommand: node server.js
     healthCheckPath: /api/ping
+    envVars:
+      # Render sits behind Cloudflare, which sets this header itself
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
