@@ -67,7 +67,7 @@ function setLang(l) {
   document.querySelectorAll('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
   drawOptions(); drawRules(); drawLevels();
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
-  showSound(); showInvite(); if ($('curio').open) showCurio();
+  showSound(); showMotion(); showInvite(); if ($('curio').open) showCurio();
   if (v) { render(v); refreshStats(true); }
 }
 document.querySelectorAll('[data-lang]').forEach(el => el.onclick = () => { store.set('lang', el.dataset.lang); setLang(el.dataset.lang); });
@@ -198,7 +198,17 @@ const ava = name => `<div class="ava" style="--c:${colorOf(name)}"><svg class="r
 const PC = '<i class="pc">PC</i>';
 
 /* ---- Motion: answers what just happened, never decoration, off when the device asks for less ---- */
-const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.hidden;
+// The player's own choice wins over the device setting.
+const lessMotion = matchMedia('(prefers-reduced-motion:reduce)');
+const still = () => !(store.get('motion') ?? !lessMotion.matches), calm = () => still() || document.hidden;
+function showMotion() {
+  document.documentElement.classList.toggle('calm', still());
+  for (const id of ['motion', 'motionHome']) $(id).setAttribute('aria-pressed', !still());
+  $('motionText').textContent = $('motionHome').textContent = t(still() ? 'motionOff' : 'motionOn');
+  $('motionHome').hidden = !lessMotion.matches; // only where the device turns motion off, so nobody wonders why
+}
+$('motion').onclick = $('motionHome').onclick = () => { store.set('motion', still()); showMotion(); };
+lessMotion.addEventListener?.('change', showMotion);
 const middle = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const seatOf = id => id === v?.me ? $('seat').querySelector('.ava') : document.querySelector(`[data-pid="${CSS.escape(id)}"] .ava`);
 function floating(cls, text, [x, y], frames, opts) {

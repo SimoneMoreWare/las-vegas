@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- Animations can be turned on or off in the menu; without a choice they follow the device setting
+
 ## 0.6.1
 
 - Two cars drive along the road on the home screen

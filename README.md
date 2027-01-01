@@ -63,7 +63,7 @@ The host can add computer players (easy or normal) at any time from the table co
 
 A desert motel at dusk. Yellow always means high and pink always means low. On phones everything you touch is in
 the lower half and the table fits without scrolling. Motion only shows what changed and stops when the device asks
-for reduced motion. On computers: F fold, C check or call, R bet or raise, Enter confirm, Esc back, N next hand.
+for reduced motion, unless the player turns it back on. On computers: F fold, C check or call, R bet or raise, Enter confirm, Esc back, N next hand.
 
 ## Test
 
