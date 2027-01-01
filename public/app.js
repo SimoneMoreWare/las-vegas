@@ -6,7 +6,7 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('lv-' + k)); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem('lv-' + k) : localStorage.setItem('lv-' + k, JSON.stringify(v)); } catch {} }
 };
-const { Game, botMove, botPass, low, high, RULES, PRESETS, LEVELS, BOT_NAMES, checkRules, seats } = LasVegas;
+const { same, groups, groupOdds, vegasOdds, odds, Game, botMove, botPass, low, high, RULES, PRESETS, LEVELS, BOT_NAMES, checkRules, seats } = LasVegas;
 const RANK = ['', 'A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'], SUIT = ['♥', '♦', '♣', '♠'].map(s => s + '\uFE0E');
 const num = n => n.toLocaleString(lang);
 const red = c => c.s < 2 ? ' red' : '';
@@ -67,7 +67,7 @@ function setLang(l) {
   document.querySelectorAll('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
   drawOptions(); drawRules(); drawLevels();
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
-  showSound(); showInvite();
+  showSound(); showInvite(); if ($('curio').open) showCurio();
   if (v) { render(v); refreshStats(true); }
 }
 document.querySelectorAll('[data-lang]').forEach(el => el.onclick = () => { store.set('lang', el.dataset.lang); setLang(el.dataset.lang); });
@@ -248,7 +248,7 @@ function ring(el, left, total) {
   c.animate?.([{ strokeDashoffset: 1 - at, stroke: '#ffc93c' }, { strokeDashoffset: 1 - at * .25, stroke: '#ffc93c', offset: .75 }, { strokeDashoffset: 1, stroke: '#ff5b6a' }], { duration: Math.max(1, left), fill: 'forwards' });
 }
 // Compares two views of the table and shows the difference.
-let was = null;
+let was = null, curio = null;
 function motion(s, fresh) {
   const old = was; was = s;
   if (fresh) document.querySelectorAll('.plus,.chip').forEach(el => el.remove()); // left over from the last hand
@@ -394,7 +394,11 @@ function render(s) {
   /* actions */
   const o = s.paused ? null : s.options;
   if (!o || raiseSeq !== s.turnSeq) $('raise').hidden = true;
+  if (end && me.inHand && curio?.hand !== s.hand) curio = handFacts(s, me);
+  $('curioBtn').hidden = !curio;
   drawActs(me, iHost, able, host);
+  // Never in the way of a turn.
+  if ((o || s.passing) && lastTurn !== s.turnSeq && $('curio').open) $('curio').close();
   if ((o || s.passing) && lastTurn !== s.turnSeq) { lastTurn = s.turnSeq; try { navigator.vibrate?.(60); } catch {} }
   ring(myTurn ? $('seat') : s.turn && document.querySelector(`[data-pid="${CSS.escape(s.turn)}"]`), left, s.turnMs);
   motion(s, fresh);
@@ -413,6 +417,7 @@ function drawActs(me, iHost, able, host) {
     else if (!me.chips && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
     else if (iHost) h = (s.phase === 'lobby' && !s.solo && s.players.length < s.seats ? b('bot', t('addBot')) : '') + b('start', s.phase === 'lobby' ? t('deal') : t('nextHand'), 'gold', 'N', able < 2 && !s.solo);
     else h = note(t('deals', esc(host.name)));
+    if (s.phase === 'end' && curio?.hand === s.hand) h = b('curio', t('curio'), '', 'O') + h;
   } else if (!me.chips && !me.inHand && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
   setHTML($('acts'), h);
 }
@@ -436,6 +441,7 @@ $('acts').onclick = e => {
   const a = e.target.closest('button')?.dataset.a, o = v?.options;
   if (!a) return;
   if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; $('presets').lastElementChild.textContent = o.maxTo === o.all ? 'All-in' : t('max'); raiseSeq = v.turnSeq; $('raise').hidden = false; setAmount(o.minTo); if (matchMedia('(hover:hover)').matches) $('slider').focus(); return redrawActs(); }
+  if (a === 'curio') return showCurio();
   if (a === 'back') { $('raise').hidden = true; return redrawActs(); }
   if (a === 'resume') return link.send('pause', { on: false });
   if (a === 'start' || a === 'rebuy' || a === 'restart') return link.send(a);
@@ -456,7 +462,7 @@ $('hand').onclick = e => {
 addEventListener('keydown', e => {
   if (!v || e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('dialog[open]')) return;
   const find = (...names) => names.map(n => $('acts').querySelector(`[data-a="${n}"]`)).find(Boolean);
-  const el = { f: () => find('fold'), c: () => find('check', 'call'), r: () => find('open', 'only'), n: () => find('start', 'restart'), escape: () => find('back'), enter: () => e.target.closest?.('button') ? null : find('raise') }[e.key.toLowerCase()]?.();
+  const el = { f: () => find('fold'), c: () => find('check', 'call'), r: () => find('open', 'only'), n: () => find('start', 'restart'), o: () => find('curio'), escape: () => find('back'), enter: () => e.target.closest?.('button') ? null : find('raise') }[e.key.toLowerCase()]?.();
   if (el && !el.disabled) { e.preventDefault(); el.click(); }
 });
 
@@ -490,6 +496,57 @@ wide.addEventListener?.('change', () => v && refreshStats(true));
 $('statsBtn').onclick = async () => { if (await fillStats($('stats')) && !$('stats').open) { $('stats').showModal(); $('stats').scrollTop = 0; } };
 $('statsOk').onclick = () => $('stats').close();
 
+/* ---- Curiosities: the odds of the hand just played, only from what this player could see ---- */
+function handFacts(s, me) {
+  const up = s.board.filter(Boolean), steps = [];
+  // A Las Vegas ends the hand on the last card shown, so there was nothing left to estimate.
+  const over = s.result.wins.some(w => w.tags.includes('vegas'));
+  for (let k = s.rules.open; k <= up.length - (over ? 1 : 0); k++) steps.push(k);
+  if (!steps.length) steps.push(0);
+  return { hand: s.hand, rules: s.rules, cards: me.cards.map(c => ({ r: c.r, s: c.s })), up, steps, rows: [], tip: 0,
+    foes: Math.max(1, s.players.filter(p => p.inHand).length - 1), made: !me.folded && me.cards.every(c => c.gone) };
+}
+const pct = x => x === 0 || x === 1 ? x * 100 + '%' : x < .01 ? '<1%' : x > .99 ? '>99%' : Math.round(x * 100) + '%';
+const oneIn = x => num(1 / x < 10 ? Math.round(10 / x) / 10 : Math.round(1 / x));
+function tipsFor(q) {
+  const g = groups(q.cards), total = low(q.cards), ace = q.cards.some(c => c.r === 1), plain = q.rules.hand === 3 && g[0] === 1 && !ace;
+  const first = g[0] > 1 ? 'pair' : ace ? 'ace' : plain && total >= 21 && total <= 24 ? 'middle' : total > 6.5 * q.cards.length ? 'high' : 'low';
+  return [first, ...['ace', 'pair', 'high', 'low', ...(q.rules.hand === 3 ? ['middle'] : [])].filter(x => x !== first)];
+}
+function drawTip(q) {
+  const k = tipsFor(q), key = 'tip_' + k[q.tip % k.length], x = TEXT[lang][key];
+  $('tipText').textContent = typeof x === 'function' ? x(pct(q.lose)) : x;
+}
+async function showCurio() {
+  const q = curio; if (!q) return;
+  const T = TEXT[lang], g = groups(q.cards), from = q.cards.filter(c => !q.up.slice(0, q.steps[0]).some(u => same(c, u, q.rules)));
+  const kind = g[0] === 1 ? 'same' : g.filter(n => n > 1).join('').replace('42', '4');
+  const start = q.up.slice(0, q.steps[0]), first = vegasOdds(q.cards, start, q.rules);
+  // Cards chosen by the neighbours are not a random deal, so their rarity means nothing.
+  $('curioHand').innerHTML = `<div class="cards n${q.cards.length}">${q.cards.map(c => `<div class="face${red(c)}">${cardFace(c)}</div>`).join('')}</div>` +
+    (q.rules.pass ? '' : `<p>${T.dealtOdds(t('g_' + kind), pct(groupOdds(g)))}</p>`) + `<p>${first ? T.vegasFrom(oneIn(first)) : from.length ? T.vegasNever : ''}</p>` + (q.made ? `<p><strong>${t('vegasMade')}</strong></p>` : '');
+  $('curioNote').textContent = T.chanceNote(q.foes, true);
+  const table = () => $('curioTable').innerHTML = `<tr><th>${t('cardCol')}</th><th>${t('highIs')}</th><th>${t('lowIs')}</th><th>Las Vegas</th></tr>` + q.steps.map((k, i) => {
+    const x = q.rows[i];
+    return `<tr><td>${k ? q.up.slice(i ? k - 1 : 0, k).map(c => mini(c)).join('') : t('onlyHand')}</td><td class="r">${x ? pct(x.max) : '…'}</td><td class="l">${x ? pct(x.min) : '…'}</td><td>${x ? (x.vegas ? t('oneIn', oneIn(x.vegas)) : '–') : '…'}</td></tr>`;
+  }).join('');
+  table();
+  if (!$('curio').open) { $('curio').showModal(); $('curio').scrollTop = 0; }
+  // One row at a time, so slow phones stay responsive.
+  for (let i = q.rows.length; i < q.steps.length; i++) {
+    await new Promise(r => setTimeout(r));
+    if (curio !== q || q.rows[i]) return;
+    const up = q.up.slice(0, q.steps[i]), x = odds(q.cards, up, q.foes, q.rules);
+    q.rows[i] = { ...x, vegas: vegasOdds(q.cards, up, q.rules) };
+    if (!i) { q.lose = x.lose; drawTip(q); }
+    table();
+  }
+  drawTip(q);
+}
+$('tipMore').onclick = () => { if (curio?.rows.length) { curio.tip++; drawTip(curio); } };
+$('curioBtn').onclick = () => { $('menu').close(); showCurio(); };
+$('curioOk').onclick = () => $('curio').close();
+
 /* ---- Host controls ---- */
 let sureId = null;
 function drawHost(iHost) {
@@ -518,7 +575,7 @@ $('kicks').onclick = e => {
 
 /* ---- Joining and leaving ---- */
 function home(leave) {
-  link?.close(leave); link = null; v = null; heard = null; was = null; openReacts(false); $('boom').hidden = true; lastHand = null; $('hand')._k = null;
+  link?.close(leave); link = null; v = null; heard = null; was = null; curio = null; openReacts(false); $('boom').hidden = true; lastHand = null; $('hand')._k = null;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   $('game').hidden = true; $('home').hidden = false; drawRules();
 }

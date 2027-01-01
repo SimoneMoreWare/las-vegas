@@ -1,0 +1,32 @@
+# Changelog
+
+## 0.6.0
+
+- Curiosities after a hand: how likely your cards were, your chances card by card, and a playing tip
+- Fixed: with 9 players, Pass the Pips sometimes failed to deal
+- Tests run on GitHub before each publication
+
+## 0.5.0
+
+- Every screen redesigned, phone first: new look, low to high scale, motion and sounds
+- Table options in their own step, and a clear invitation for guests
+- Wide layout for computers, with the leaderboard beside the table and keyboard shortcuts
+
+## 0.4.0
+
+- Computer players at online tables, easy or normal
+
+## 0.3.0
+
+- Game versions: Classic, Light, Four cards, Pass the Pips, and custom rules
+- Tournament mode: out when your chips run out, last one wins, optional rising ante
+
+## 0.2.0
+
+- Host controls: pause, change the ante, remove a player
+- Leaderboard and recent hands
+
+## 0.1.0
+
+- First playable version: online tables with a code, practice against the computer, English and Italian
+- Limits on creating and joining tables, reactions, sounds, Home Screen install

@@ -1,6 +1,12 @@
 # Las Vegas
 
+[![Tests](https://github.com/SimoneMoreWare/las-vegas/actions/workflows/test.yml/badge.svg)](https://github.com/SimoneMoreWare/las-vegas/actions/workflows/test.yml)
+
 Multiplayer card game for phones, 2 to 10 players, in English and Italian. Pretend chips, no payments.
+
+**Play: https://las-vegas-tz3u.onrender.com** (after a quiet spell the free host takes up to a minute to wake up)
+
+![Home, table and Las Vegas on a phone](docs/phone.png)
 
 ## Run
 
@@ -46,7 +52,7 @@ The host can add computer players (easy or normal) at any time from the table co
 
 ## Code
 
-- `public/engine.js`: rules and practice opponent, shared by server and browser
+- `public/engine.js`: rules, odds and practice opponent, shared by server and browser
 - `server.js`: tables, turns, timers
 - `public/index.html`: the page and its drawings (suits, face cards, sign)
 - `public/style.css`: the look; colours and fonts are at the top
@@ -62,3 +68,10 @@ for reduced motion. On computers: F fold, C check or call, R bet or raise, Enter
 ## Test
 
     npm test
+
+## Publish a version
+
+1. Work on a `release-X.Y.Z` branch: set the version in `package.json` and describe it in `CHANGELOG.md`.
+2. Merge into `main`. GitHub runs the tests and Render publishes only if they pass. The server restarts, so open tables close.
+3. On GitHub choose Actions > Release > Run workflow: it adds the tag and the release for every version in the
+   changelog that does not have them yet.

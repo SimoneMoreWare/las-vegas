@@ -29,7 +29,6 @@
   const LEVELS = ['easy', 'normal'];
   const BOT_NAMES = ['Carmela', 'Totò', 'Nonna Pina', 'Don Gennaro', 'Zia Rosa', 'Peppino', 'Assunta', 'Ciccio', 'Donna Sofia'];
 
-  // Leaves a few spare cards, which the unpaired board may need.
   const seats = r => Math.min(MAX_PLAYERS, Math.floor((52 - r.board - (r.unpaired ? 2 : 0)) / r.hand));
   const same = (a, b, rules) => a.r === b.r || (rules.faces && a.r > 10 && b.r > 10);
 
@@ -143,7 +142,13 @@
       if (this.nextAnte) { this.ante = this.nextAnte; this.nextAnte = null; }
       const played = this.hand - this.from, { rules } = this;
       if (rules.grow && played && played % rules.grow === 0) this.ante = Math.min(this.ante * 2, this.stack);
-      const d = shuffle(deck(), this.randInt);
+      let d = shuffle(deck(), this.randInt);
+      this.board = [];
+      // Ranks must differ: choose the middle first, so a full table never runs out of cards.
+      if (rules.unpaired) {
+        for (const c of d) if (this.board.length < rules.board && !this.board.some(x => x.r === c.r)) this.board.push(c);
+        d = shuffle(d.filter(c => !this.board.includes(c)), this.randInt);
+      }
       for (const p of this.players) {
         const on = inHand.includes(p);
         Object.assign(p, { inHand: on, folded: false, bet: 0, total: 0, acted: false, last: '', cards: [] });
@@ -153,11 +158,7 @@
           p.chips -= a; p.total = a; p.hands++;
         }
       }
-      this.board = [];
-      while (this.board.length < rules.board) {
-        const c = d.pop();
-        if (!rules.unpaired || !this.board.some(x => x.r === c.r)) this.board.push(c);
-      }
+      while (this.board.length < rules.board) this.board.push(d.pop());
       this.shown = 0; this.result = null; this.hand++;
       if (!rules.pass) return this.openBoard();
       for (const p of this.players) p.give = null;
@@ -381,5 +382,69 @@
     return best;
   }
 
-  return { Game, botPass, RULES, PRESETS, LEVELS, BOT_NAMES, checkRules, seats, botMove, winners, low, high, deck, MAX_PLAYERS };
+  /* ---- Odds, for the curiosities after a hand ---- */
+  const choose = (n, k) => { let x = 1; for (let i = 0; i < k; i++) x = x * (n - i) / (i + 1); return x; };
+  // Same-rank groups, largest first: [2, 1] is a pair and another card.
+  function groups(cards) {
+    const n = {};
+    for (const c of cards) n[c.r] = (n[c.r] || 0) + 1;
+    return Object.values(n).sort((a, b) => b - a);
+  }
+  // How often a dealt hand has these groups.
+  function groupOdds(g) {
+    let ways = 1, ranks = 13, size = 0;
+    for (const n of new Set(g)) {
+      const k = g.filter(x => x === n).length;
+      ways *= choose(ranks, k) * choose(4, n) ** k; ranks -= k; size += n * k;
+    }
+    return ways / choose(52, size);
+  }
+  // Exact chance that the cards still to come discard the whole hand, if nobody ends it first.
+  function vegasOdds(cards, up, rules = RULES) {
+    const left = Array(14).fill(4), memo = new Map(); left[0] = 0;
+    for (const c of [...cards, ...up]) left[c.r]--;
+    if (rules.unpaired) for (const c of up) left[c.r] = 0;
+    // Counts the ways the rest of the middle can be dealt: [that empty the hand, in all].
+    const count = (need, left, n) => {
+      if (!n) return [need.length ? 0 : 1, 1];
+      const key = need + '|' + left + '|' + n;
+      if (memo.has(key)) return memo.get(key);
+      const sum = [0, 0];
+      for (let r = 1; r < 14; r++) if (left[r] > 0) {
+        const then = left.slice(); then[r] = rules.unpaired ? 0 : left[r] - 1;
+        const x = count(need.filter(q => !same({ r: q }, { r }, rules)), then, n - 1);
+        sum[0] += left[r] * x[0]; sum[1] += left[r] * x[1];
+      }
+      memo.set(key, sum);
+      return sum;
+    };
+    const need = [...new Set(cards.filter(c => !up.some(u => same(c, u, rules))).map(c => c.r))];
+    const [good, all] = count(need, left, rules.board - up.length);
+    return good / all;
+  }
+  // Estimated chances against `foes` random hands, if nobody folds. Ties count as wins.
+  function odds(cards, up, foes, rules = RULES, N = 3000, rand = Math.random) {
+    const seen = new Set([...cards, ...up].map(c => c.r * 4 + c.s)), d = deck().filter(c => !seen.has(c.r * 4 + c.s));
+    const keep = (h, c) => h.filter(x => !same(x, c, rules)), more = rules.board - up.length, used = more + foes * rules.hand;
+    const mine = up.reduce(keep, cards), sum = { max: 0, min: 0, any: 0, lose: 0 };
+    let n = 0;
+    for (let tries = 0; n < N && tries < N * 20; tries++) {
+      for (let i = 0; i < used; i++) { const j = i + Math.floor(rand() * (d.length - i)); [d[i], d[j]] = [d[j], d[i]]; }
+      const next = d.slice(0, more);
+      if (rules.unpaired && new Set([...up, ...next].map(c => c.r)).size < rules.board) continue;
+      let hands = [mine];
+      for (let i = 0; i < foes; i++) hands.push(up.reduce(keep, d.slice(more + i * rules.hand, more + (i + 1) * rules.hand)));
+      // Someone with no cards would have ended the hand already.
+      if (hands.some(h => !h.length)) continue;
+      n++;
+      if (next.some(c => mine.some(x => same(x, c, rules)))) sum.lose++;
+      for (const c of next) { hands = hands.map(h => keep(h, c)); if (hands.some(h => !h.length)) break; }
+      const w = winners(hands, rules), v = !!w.vegas?.includes(0), hi = v || !!w.max?.includes(0), lo = v || !!w.min?.includes(0);
+      sum.max += hi; sum.min += lo; sum.any += hi || lo;
+    }
+    for (const k in sum) sum[k] /= n || 1;
+    return sum;
+  }
+
+  return { Game, same, groups, groupOdds, vegasOdds, odds, botPass, RULES, PRESETS, LEVELS, BOT_NAMES, checkRules, seats, botMove, winners, low, high, deck, MAX_PLAYERS };
 });

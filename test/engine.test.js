@@ -215,3 +215,25 @@ test('the computer plays every preset', () => {
     while (!g.champion && g.hand < 5) { g.start(); while (g.running) { if (g.phase === 'reveal') g.reveal(); else if (g.phase === 'pass') { const p = g.live.find(p => !p.give); g.give(p.id, botPass(g.view(p.id))); } else { const m = botMove(g.view(g.turn), level); g.act(g.turn, m.type, m.to); } } }
   }
 });
+
+test('odds: exact figures, estimates and the unpaired middle agree', () => {
+  const c = (r, s = 0) => ({ r, s }), near = (a, b, d = .0005) => assert.ok(Math.abs(a - b) < d, `${a} is not near ${b}`);
+  const E = require('../public/engine.js'), R = E.RULES;
+  near(E.vegasOdds([c(2), c(7), c(9)], []), .0128); near(E.vegasOdds([c(2), c(2, 1), c(9)], []), .04625); near(E.vegasOdds([c(2), c(2, 1), c(2, 2)], []), 5 / 49);
+  assert.equal(E.vegasOdds([c(2), c(7), c(9)], [c(3), c(4), c(5)]), 0); assert.equal(E.vegasOdds([c(2)], [c(2, 1)]), 1);
+  near([[1, 1, 1], [2, 1], [3]].reduce((t, g) => t + E.groupOdds(g), 0), 1, 1e-9);
+  near([[1, 1, 1, 1, 1], [2, 1, 1, 1], [2, 2, 1], [3, 1, 1], [3, 2], [4, 1]].reduce((t, g) => t + E.groupOdds(g), 0), 1, 1e-9);
+  const x = E.odds([c(13), c(12), c(11)], [], 1, R, 4000); assert.ok(x.max > .55 && x.min < .4 && x.any >= x.max);
+  near(x.lose, .658, .04);
+  // The unpaired middle, against plain simulation through real deals.
+  const rules = E.checkRules({ unpaired: true }), hand = [c(2), c(7), c(9)], p = E.vegasOdds(hand, [], rules); let hit = 0; const N = 60000;
+  for (let i = 0; i < N; i++) { const d = E.deck().filter(k => !hand.some(h => h.r === k.r && h.s === k.s)), b = []; while (b.length < 5) { const k = d[Math.floor(Math.random() * d.length)]; b.push(k); if (new Set(b.map(q => q.r)).size < b.length) b.length = 0; } if (hand.every(h => b.some(k => k.r === h.r))) hit++; }
+  near(hit / N, p, .004);
+});
+test('a full table never runs out of cards, even without repeated ranks in the middle', () => {
+  for (let i = 0; i < 1500; i++) {
+    const g = new Game({ rules: PRESETS.pips }); for (let k = 0; k < 9; k++) g.add('p' + k, 'n' + k);
+    g.start(); assert.equal(new Set(g.board.map(c => c.r)).size, 5);
+    assert.equal(new Set([...g.board, ...g.players.flatMap(p => p.cards)].map(c => c.r * 4 + c.s)).size, 50);
+  }
+});

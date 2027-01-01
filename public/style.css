@@ -174,6 +174,11 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .past .minis{margin:6px 0 0;align-items:center;gap:3px;flex-wrap:wrap}.past .minis span{width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.past .mini{box-shadow:0 0 0 1.5px #c9b191;background:#fff}
 #kicks div{display:flex;align-items:center;gap:10px;padding:7px 0}#kicks span{flex:1;overflow-wrap:anywhere}#kicks button{flex:none;min-height:44px;font-size:16px}
 #hostBox .row{align-items:center}#anteNote{margin-top:10px;font-size:15px;color:#6d5276}
+#curioHand .cards{display:flex;gap:7px;margin-bottom:12px}#curioHand .face{width:58px;height:81px;border-radius:9px;position:relative;box-shadow:0 0 0 1.5px #c9b191}#curioHand .n5 .face{width:50px;height:70px}
+#curioHand p+p{margin-top:4px}#curioHand strong{font:400 19px/1.25 var(--num);color:#b91d38}.small{font-size:14px;color:#6d5276;margin-top:8px}
+#curioTable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#curioTable th{font-weight:600;font-size:14px;text-align:right;padding:4px 0}#curioTable td{text-align:right;border-top:2px solid #ecdcc6;height:46px;font:400 20px/1 var(--num)}#curioTable tr>:first-child{text-align:left;width:64px;font:600 15px/1 Rubik,sans-serif}#curioTable .mini{display:inline-grid;vertical-align:middle;margin-right:3px;box-shadow:0 0 0 1.5px #c9b191;background:#fff}
+#curioTable .r{color:#8a5a00}#curioTable .l{color:#b3265a}#curioTable td:last-child{font-size:17px}#tipText{min-height:5.6em}#tipMore{margin:2px 0 0;text-align:left;padding:0;width:auto;text-decoration:underline;text-underline-offset:4px;background:none}
+#acts [data-a=curio]{flex:0 1 38%}
 #side{display:none}
 
 @media(min-width:600px){dialog{margin:auto;border-radius:26px;padding:28px}.foe{font-size:14px}}

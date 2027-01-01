@@ -3,6 +3,7 @@ services:
     name: las-vegas
     runtime: node
     plan: free
+    autoDeployTrigger: checksPass # publish only when the GitHub tests pass
     buildCommand: "true"
     startCommand: node server.js
     healthCheckPath: /api/ping

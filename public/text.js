@@ -1,6 +1,13 @@
 // Every word on the page, one block per language. `$` is where a value goes.
 const TEXT = {
   en: {
+    curio: 'Odds', curioTitle: 'About that hand', curioMenu: 'About the last hand', g_same: 'all different', g_2: 'a pair', g_22: 'two pairs', g_3: 'three of a kind', g_32: 'three of a kind and a pair', g_4: 'four of a kind',
+    dealtOdds: (g, p) => `You were dealt ${g}: it happens in ${p} of hands.`, vegasFrom: x => `From here, Las Vegas comes 1 time in ${x}.`, vegasNever: 'From here Las Vegas is impossible: there are not enough cards in the middle.', vegasMade: 'And you made it!',
+    chances: 'Your chances, card by card', cardCol: 'Card', onlyHand: 'Start', oneIn: '1 in $', chanceNote: (n, k) => `Estimate against ${n === 1 ? 'one opponent' : n + ' opponents'} with random cards, if nobody folds.${k ? ' Las Vegas wins both halves.' : ''}`,
+    tip: 'Playing tip', moreTip: 'Another tip', tip_ace: 'The ace is the best card to hold: it counts 1 for the low and 11 for the high, so it helps both ways.',
+    tip_pair: 'A pair is stronger than it looks: one card in the middle can discard both, and that brings Las Vegas closer. Very low and very high pairs are the best.',
+    tip_high: p => `The high is fragile: every discard lowers it. With that hand you lose at least one card ${p} of the time.`, tip_low: 'The low improves by itself: every discard lowers your score and brings you closer to Las Vegas.',
+    tip_middle: 'With three different cards, a total in the low 20s wins the least: too high for the low, too low for the high. Folding early costs only the ante.',
     tagline: 'high, low or all', yourName: 'Your name', nameHint: 'What friends call you', tableCode: 'Table code', join: 'Join', ante: 'Ante', stack: 'Starting chips',
     create: 'Create a table', offline: 'This page is the practice version. Playing with friends needs the game server.', solo: 'Practise against the computer',
     statsTitle: 'Leaderboard', pastTitle: 'Recent hands', close: 'Close', noHands: 'The first hand will appear here.', noShow: 'Nobody showed their cards', handNo: 'Hand $', rebuys1: '1 rebuy', rebuysN: '$ rebuys', hasLeft: 'left the table',
@@ -42,6 +49,13 @@ const TEXT = {
       r.grow && `The ante doubles every ${r.grow} hands.`, 'The chips are pretend.']
   },
   it: {
+    curio: 'Curiosità', curioTitle: 'Curiosità sulla mano', curioMenu: 'Curiosità sull’ultima mano', g_same: 'carte tutte diverse', g_2: 'una coppia', g_22: 'due coppie', g_3: 'un tris', g_32: 'un tris e una coppia', g_4: 'quattro carte uguali',
+    dealtOdds: (g, p) => `Avevi ${g}: probabilità ${p}.`, vegasFrom: x => `Da qui il Las Vegas arriva 1 volta su ${x}.`, vegasNever: 'Da qui il Las Vegas è impossibile: al centro non ci sono abbastanza carte.', vegasMade: 'E tu l’hai fatto!',
+    chances: 'Le tue probabilità, carta per carta', cardCol: 'Carta', onlyHand: 'Inizio', oneIn: '1 su $', chanceNote: (n, k) => `Stima contro ${n === 1 ? 'un avversario' : n + ' avversari'} con carte a caso, se nessuno passa.${k ? ' Il Las Vegas vince tutte e due le metà.' : ''}`,
+    tip: 'Un consiglio', moreTip: 'Un altro consiglio', tip_ace: 'L’asso è la carta migliore da avere: vale 1 per il minimo e 11 per il massimo, quindi aiuta in tutti e due i casi.',
+    tip_pair: 'Una coppia è più forte di quanto sembra: una sola carta al centro può scartarle tutte e due, e ti avvicina al Las Vegas. Le migliori sono quelle molto basse e quelle molto alte.',
+    tip_high: p => `Il massimo è fragile: ogni scarto lo abbassa. Probabilità di perdere almeno una carta con quella mano: ${p}.`, tip_low: 'Il minimo migliora da solo: ogni scarto abbassa il punteggio e ti avvicina al Las Vegas.',
+    tip_middle: 'Con tre carte diverse, un totale poco sopra 20 è quello che vince meno: troppo alto per il minimo, troppo basso per il massimo. Passare subito costa solo la posta.',
     tagline: 'massimo o minimo', yourName: 'Il tuo nome', nameHint: 'Come ti chiamano al tavolo', tableCode: 'Codice tavolo', join: 'Entra', ante: 'Posta', stack: 'Fiches a testa',
     create: 'Crea un tavolo', offline: 'Questa pagina è la versione di allenamento. Per giocare con gli amici serve il server del gioco.', solo: 'Allenati contro il computer',
     statsTitle: 'Classifica', pastTitle: 'Ultime mani', close: 'Chiudi', noHands: 'Qui vedrai la prima mano.', noShow: 'Nessuno ha mostrato le carte', handNo: 'Mano $', rebuys1: '1 ricarica', rebuysN: '$ ricariche', hasLeft: 'ha lasciato il tavolo',
