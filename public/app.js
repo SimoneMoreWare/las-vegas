@@ -389,7 +389,7 @@ function render(s) {
   drawRail(s, me, wins);
 
   drawHost(iHost);
-  if (end || newTable) refreshStats();
+  refreshStats();
 
   /* actions */
   const o = s.paused ? null : s.options;
@@ -480,7 +480,7 @@ async function fillStats(box) {
 let statsKey = '';
 function refreshStats(force) {
   if (!link) return setTimeout(() => link && refreshStats(force), 0); // the first view can come before the link
-  const key = v.hand + v.phase + v.players.length;
+  const key = [v.hand, v.phase === 'end', ...v.players.map(p => p.id)].join();
   if (!force && key === statsKey) return;
   statsKey = key;
   if ($('stats').open) fillStats($('stats'));

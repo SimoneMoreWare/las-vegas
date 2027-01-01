@@ -68,7 +68,7 @@ test('only the host can pause, change the ante and remove players', async () => 
   a.stop.abort();
 });
 test('one person can play a whole tournament with computer players, and stays the host', async () => {
-  const host = await post('create', { ...table, ante: 100, rules: { rebuy: false, pass: true, hand: 4 } }, '8.8.8.8'), bob = await post('join', { name: 'Bob', code: host.code }, '8.8.8.9');
+  const host = await post('create', { ...table, ante: 100, rules: { rebuy: false, pass: true, hand: 4, grow: 5 } }, '8.8.8.8'), bob = await post('join', { name: 'Bob', code: host.code }, '8.8.8.9');
   assert.equal((await post('bot', { ...bob, level: 'easy' })).status, 403);
   assert.equal((await post('bot', { ...host, level: 'genius' })).status, 400);
   for (const level of ['easy', 'normal']) assert.equal((await post('bot', { ...host, level })).status, 200);
