@@ -32,6 +32,10 @@ or at least an external database; Render's free plan alone is not enough.
 - [ ] Personal statistics, friends, recurring private tables
 - [ ] Privacy: notice, account and data deletion
 
+## Hosting
+- [ ] Docker container, published on GitHub Packages: only if the game moves to a host that needs one.
+  Render runs it directly, so today it would add a build step and no benefit
+
 ## Not without a lawyer
 - Chips that are bought, sold or exchanged for money or prizes: this can become gambling,
   which in Italy requires an ADM licence.

@@ -75,3 +75,8 @@ for reduced motion. On computers: F fold, C check or call, R bet or raise, Enter
 2. Merge into `main`. GitHub runs the tests and Render publishes only if they pass. The server restarts, so open tables close.
 3. On GitHub choose Actions > Release > Run workflow: it adds the tag and the release for every version in the
    changelog that does not have them yet.
+
+## License
+
+Copyright (C) 2027 Simone Candido. [GNU Affero General Public License v3.0](LICENSE): you can use, study and change
+the game, but if you share it or put a changed version online you must publish its source under the same license.
