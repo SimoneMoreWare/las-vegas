@@ -3,698 +3,117 @@
 <head>
 <meta charset="utf-8">
 <title>Las Vegas</title>
-<meta name="claude:search" content="Las Vegas card game in English and Italian, a relative of hi-lo poker: three cards in hand, five face down on the table, matching ranks are discarded, high and low split the pot. Play with pretend chips against the computer or at a multiplayer table. Burgundy felt, a 1950s light-bulb sign, made for phones.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#3a0a1c">
+<meta name="claude:search" content="Las Vegas card game in English and Italian, a relative of hi-lo poker: matching cards are discarded, high and low split the pot, no cards left takes it all. Play with pretend chips against the computer or with friends at a multiplayer table. A desert motel at dusk, turquoise table and coral cards, made for phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a1233">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Las Vegas">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700&family=Yellowtail&display=swap">
-<style>
-:root{--deep:#3a0a1c;--felt:#7c1534;--felt2:#96203f;--cream:#fff6e4;--ink:#2a0a14;--gold:#ffc63a;--teal:#5fe0d0;--soft:#f0c3c6}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--deep);color:var(--cream);color-scheme:dark;font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}
-button,input,select{font:inherit;color:inherit}
-button{min-height:48px;border:0;border-radius:12px;padding:0 16px;font-weight:700;background:var(--felt2);color:var(--cream);cursor:pointer;touch-action:manipulation}
-button:active{transform:translateY(1px)}button:disabled{opacity:.45}
-.gold{background:var(--gold);color:var(--ink)}.line{background:none;box-shadow:inset 0 0 0 2px var(--soft)}
-:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-input,select{width:100%;height:48px;border-radius:12px;border:2px solid #b8536d;background:#4d0e25;padding:0 12px}
-input::placeholder{color:#d79aa6}
-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-
-/* Home */
-#home{min-height:100%;max-width:460px;margin:auto;padding:12px 20px 32px;display:grid;gap:14px;align-content:start}
-#home>svg{width:100%;max-height:44vh}
-#home label{display:grid;gap:4px;font-weight:600}
-.row{display:flex;gap:10px}.row>*{flex:1}
-#langs{display:flex;justify-content:flex-end;gap:6px}#langs button{min-height:44px;padding:0 14px;font-size:15px}#langs [aria-pressed=true]{background:var(--gold);color:var(--ink)}
-#codeIn{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
-#codeIn::placeholder{letter-spacing:0;text-transform:none;font-weight:500}
-summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-#langs2{display:flex;gap:6px;margin-bottom:12px}#langs2 button{margin:0;min-height:44px}#langs2 [aria-pressed=true]{background:var(--gold);color:var(--ink)}
-#rules ul,#home ul{margin:0;padding-left:20px;display:grid;gap:6px}
-.bulb{animation:bulb 1.6s infinite steps(1)}.bulb:nth-child(even){animation-delay:.8s}
-@keyframes bulb{50%{fill:#ff8f4a}}
-
-#presetNote{margin:-6px 0 0;font-size:15px;color:var(--soft)}
-#optMore{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end;padding-top:6px}
-footer{text-align:center;font-size:14px;color:var(--soft)}footer a{color:var(--cream);display:inline-block;padding:10px 4px}
-
-/* Table */
-#game{height:100vh;height:100dvh;max-width:760px;margin:auto;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:8px;padding:8px 12px}
-header b{font:400 27px/1 Yellowtail,cursive;color:var(--gold);flex:1;white-space:nowrap}
-header button{min-height:44px;padding:0 12px;font-size:15px}
-main{flex:1;overflow-y:auto;background:radial-gradient(ellipse at 50% 45%,var(--felt2),var(--felt) 75%);border-radius:28px;margin:0 6px;padding:12px 10px;display:flex;flex-direction:column;gap:12px;justify-content:safe space-evenly;box-shadow:inset 0 0 0 3px #5b0d25,inset 0 0 0 5px #c0566f}
-#foes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.foe{width:calc(33.3% - 6px);max-width:150px;background:#5b0d25;border-radius:14px;padding:7px 6px;text-align:center;font-size:14px;line-height:1.25;position:relative}
-.foe.out{opacity:.5}.foe.turn{box-shadow:0 0 0 3px var(--gold)}.foe.won{box-shadow:0 0 0 3px var(--teal)}
-.foe strong,.foe span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.foe span{color:var(--soft)}
-.minis{display:flex;justify-content:center;gap:3px;height:36px;margin:4px 0}
-.mini{width:25px;height:36px;border-radius:4px;font:700 17px/1 "Barlow Condensed",sans-serif;background:var(--cream);color:var(--ink);display:grid;place-content:center}
-.mini i{font-style:normal;font-size:14px}
-.red{color:#c8102e}
-.back{background:repeating-linear-gradient(45deg,#14857c 0 4px,#0d6a63 4px 8px);box-shadow:inset 0 0 0 2px var(--cream)}
-.gone{opacity:.3}
-#foes,#center{flex:none}
-#center{text-align:center;display:grid;gap:8px}
-#pot{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
-#board{display:flex;justify-content:center;gap:6px;perspective:800px}
-.card{width:min(calc((100% - 30px)/var(--n,5)),76px);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;transition:transform .5s}
-.card.up{transform:rotateY(180deg)}
-.face,.card .back{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.face{background:var(--cream);color:var(--ink);font:700 clamp(25px,8vw,36px)/1 "Barlow Condensed",sans-serif;padding:6px 7px;text-align:left}
-.face.red,.mini.red{color:#c8102e}
-.face i{font-style:normal;position:absolute;right:6px;bottom:5px;font-size:1.25em;line-height:.9}
-.card .face{transform:rotateY(180deg)}
-#msg{min-height:24px;font-weight:600}
-#msg p{margin:0}#msg .big{font:400 46px/1.1 Yellowtail,cursive;color:var(--gold)}
-#msg .champ{font-size:34px}
-#msg em{font-style:normal;color:var(--teal)}
-
-#me{padding:10px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:10px}
-#mine{display:flex;gap:12px;align-items:center}
-#hand{display:flex;gap:5px;flex:none}
-#hand button{display:flex;align-items:flex-start;min-height:0;border-radius:8px;cursor:default}#hand button:active{transform:none}#hand.pick button{cursor:pointer}#hand .on{transform:translateY(-8px)!important;box-shadow:0 0 0 3px var(--teal)}
-#hand.n4 .face{width:49px;height:72px;font-size:27px;padding:5px}#hand.n5 .face{width:41px;height:64px;font-size:23px;padding:4px}
-.n4 .mini{width:21px;font-size:16px}.n5 .mini{width:17px;font-size:14px}.n4 .mini i,.n5 .mini i{font-size:12px}.n4,.n5{gap:2px!important}#hand.n4,#hand.n5{gap:4px!important}
-#hand .face{position:relative;width:60px;height:84px;font-size:31px;transition:transform .5s,opacity .5s}
-#hand .gone{transform:translateY(-10px) rotate(7deg) scale(.82)}
-#info{line-height:1.3}#info strong{display:block;font-size:19px}
-#info div{display:flex;gap:0 12px;flex-wrap:wrap;font-weight:700}
-.hi{color:var(--gold)}.lo{color:var(--teal)}
-#clock{height:5px;border-radius:3px;background:#5b0d25;overflow:hidden}#clock i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
-#acts{display:flex;gap:8px;min-height:52px}#acts button{flex:1;min-height:52px;padding:0 6px;line-height:1.1}
-#raise{display:grid;gap:10px}
-#raise output{font:700 28px/1 "Barlow Condensed",sans-serif;color:var(--gold);text-align:center}
-#raise .row{gap:6px}#raise .row button{padding:0 4px;min-height:44px}
-input[type=range]{accent-color:var(--gold);padding:0;border:0;background:none;height:44px}
-#felt{flex:1;min-height:0;position:relative;display:flex}#felt main{padding-bottom:58px}
-.round{position:absolute;bottom:10px;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:#5b0d25;display:grid;place-content:center;font-size:23px}
-#reactBtn{left:20px}#sound{right:20px}#statsBtn{right:74px}#hostBtn{left:74px}.round svg{width:24px;height:24px;fill:none;stroke:var(--cream);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
-#reacts{position:absolute;left:14px;bottom:64px;display:flex;background:var(--cream);border-radius:28px;padding:4px;box-shadow:0 4px 14px #1d040d99;z-index:3}
-#reacts button{width:46px;height:46px;min-height:0;padding:0;background:none;font-size:27px}
-.pop{position:fixed;font-size:46px;line-height:1;pointer-events:none;z-index:8;transform:translate(-50%,-50%)}
-#scores{list-style:none;margin:0;padding:0}#scores li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:8px 0;border-bottom:1px solid #e3cfc0}
-#scores b{overflow-wrap:anywhere}#scores b+b{font:700 24px/1.1 "Barlow Condensed",sans-serif;text-align:right}#scores small,#past small{grid-column:1/-1;font-size:14px;color:#70404f}
-.up1{color:#0d6a63}.down1{color:#b30d28}
-dialog h3{font-size:18px;margin:20px 0 4px}#past>div{padding:10px 0;border-bottom:1px solid #e3cfc0}#past p{margin:2px 0}
-#past .minis{justify-content:flex-start;height:auto;margin:4px 0;align-items:center;flex-wrap:wrap}#past .mini{height:34px;box-shadow:inset 0 0 0 1px #c9a99c}#past .minis span{width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#hostBox .row{align-items:end}#hostBox button{margin:0}#hostBox select{background:#fff;color:var(--ink);color-scheme:light}#hostBox label{font-weight:600}
-.pc{display:inline-block;background:#14857c;color:#fff;border-radius:5px;font-size:12px;line-height:1;padding:3px 4px;margin-left:5px;vertical-align:2px}
-#kicks div{display:flex;align-items:center;gap:10px;padding:6px 0}#kicks span{flex:1;overflow-wrap:anywhere}#kicks button{width:auto;flex:none;min-height:44px}
-#toast{position:fixed;left:16px;right:16px;bottom:96px;margin:auto;width:fit-content;max-width:420px;background:var(--cream);color:var(--ink);padding:12px 16px;border-radius:12px;font-weight:600;z-index:9}
-dialog{border:0;border-radius:20px;background:var(--cream);color:var(--ink);max-width:440px;width:calc(100% - 32px);padding:20px;max-height:86vh;overflow:auto}
-dialog::backdrop{background:#1d040dd0}dialog h2{margin:0 0 10px;font-size:22px}dialog button{margin-top:16px;width:100%}
-dialog .line{box-shadow:inset 0 0 0 2px var(--felt);color:var(--felt)}
-@media(max-width:400px){header{gap:5px;padding-inline:10px}header b{font-size:22px}header button{padding:0 9px}}
-@media(max-height:620px){.minis{height:28px}.mini{height:28px;font-size:15px}main{gap:6px;padding-block:8px;justify-content:flex-start}.card{width:min(14%,56px)}.face{font-size:24px}#hand .face{height:70px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@500;600;700&family=Yellowtail&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <h1>Las Vegas</h1>
+<svg class="defs" aria-hidden="true">
+  <symbol id="s0" viewBox="0 0 24 24"><path d="M12 22C5 16 1.5 12.5 1.5 8a5.4 5.4 0 0 1 10.5-2 5.4 5.4 0 0 1 10.5 2c0 4.5-3.5 8-10.5 14Z"/></symbol>
+  <symbol id="s1" viewBox="0 0 24 24"><path d="M12 1 21 12 12 23 3 12Z"/></symbol>
+  <symbol id="s2" viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="5"/><circle cx="6.3" cy="14" r="5"/><circle cx="17.7" cy="14" r="5"/><path d="M10.5 9h3c0 7 .8 10.5 3 14h-9c2.2-3.5 3-7 3-14Z"/></symbol>
+  <symbol id="s3" viewBox="0 0 24 24"><path d="M12 1c4 6 10 8.5 10 13.5a4.7 4.7 0 0 1-8.7 2.5c.2 2.5 1 4.2 2.7 6H8c1.7-1.8 2.5-3.5 2.7-6A4.7 4.7 0 0 1 2 14.5C2 9.5 8 7 12 1Z"/></symbol>
+  <symbol id="r11" viewBox="0 0 48 48"><path d="M31 27C28 14 34 5 46 2c1 12-4 21-12 26Z" fill="#149094"/><path d="M9 35c0-15 5-23 15-23s14 8 15 23Z" fill="currentColor"/><path d="M9.5 28h29l.8 7H8.7Z" fill="#ffc93c"/><ellipse cx="24" cy="37" rx="22" ry="6" fill="currentColor"/></symbol>
+  <symbol id="r12" viewBox="0 0 48 48"><path d="M5 17 15 27 24 8l9 19 10-10-4 21H9Z" fill="currentColor"/><path d="M9 38h30v5H9Z" fill="#ffc93c"/><circle cx="24" cy="8" r="4" fill="#ffc93c"/><circle cx="5" cy="16" r="3" fill="#ffc93c"/><circle cx="43" cy="16" r="3" fill="#ffc93c"/><path d="m24 23 4 6-4 6-4-6Z" fill="#ffa9bd"/></symbol>
+  <symbol id="r13" viewBox="0 0 48 48"><path d="M5 12c8 0 10 5 11 10 2-3 4-7 4-11h8c0 4 2 8 4 11 1-5 3-10 11-10l-4 26H9Z" fill="currentColor"/><path d="M9 38h30v6H9Z" fill="#ffc93c"/><path d="M22 2h4v3h3v4h-3v4h-4V9h-3V5h3Z" fill="#ffc93c"/><circle cx="24" cy="30" r="4" fill="#149094"/></symbol>
+</svg>
 
 <section id="home">
-  <div id="langs" role="group" aria-label="Language / Lingua"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div>
-  <svg viewBox="0 0 400 290" role="img" aria-label="Las Vegas">
-    <path d="M118 120V290M282 120V290" stroke="#c98a96" stroke-width="10"/>
-    <path d="M200 76 388 158 200 258 12 158Z" fill="#c8102e" stroke="#c8102e" stroke-width="26" stroke-linejoin="round"/>
-    <path d="M200 76 388 158 200 258 12 158Z" fill="#fff6e4" stroke="#fff6e4" stroke-width="6" stroke-linejoin="round"/>
-    <path d="M200 76 12 158 200 258Z" fill="#fffdf7"/>
-    <g id="bulbs" fill="#ffc63a"></g>
-    <path d="M200 2 210 34 242 24 220 48 246 66 213 65 200 96 187 65 154 66 180 48 158 24 190 34Z" fill="#ffc63a"/>
-    <path d="M200 2V96L187 65 154 66 180 48 158 24 190 34Z" fill="#ffdc7d"/>
-    <text x="200" y="184" text-anchor="middle" font-family="Yellowtail,cursive" font-size="76" fill="#c8102e">Las Vegas</text>
-    <text x="200" y="228" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="#0d6a63" data-t="tagline"></text>
-  </svg>
-  <label><span data-t="yourName"></span><input id="name" maxlength="14" autocomplete="nickname" data-tp="nameHint"></label>
-  <div id="online" class="row" hidden><input id="codeIn" maxlength="4" data-tp="tableCode" autocapitalize="characters" autocomplete="off"><button id="join" class="gold" data-t="join"></button></div>
-  <label><span data-t="version"></span><select id="preset"></select></label>
-  <p id="presetNote"></p>
+  <div id="scene">
+    <div class="seg" role="group" aria-label="Language / Lingua"><button data-lang="en" aria-label="English">EN</button><button data-lang="it" aria-label="Italiano">IT</button></div>
+    <svg class="land" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="600" cy="60" r="205" fill="#ffab5e"/>
+      <path d="M0 130 90 92l70 30 120-72 95 62 80-30 110 62 95-40 120 48 110-70 100 56 90-38 120 50v150H0Z" fill="#a83a70"/>
+      <path d="M0 190c130-50 220-10 340-22s210 30 330 8 220-40 330-8 130 10 200-6v138H0Z" fill="#6d2761"/>
+      <path d="M0 238c190-34 400-22 600-20s420-14 600 18v64H0Z" fill="#2a1233"/>
+      <path d="M574 218h52l150 82H424Z" fill="#3d1d49"/><path d="M597 226h6l3 16h-12ZM592 252h16l4 22h-24Z" fill="#ffc93c"/>
+      <g fill="#2a1233"><path d="M214 262V150a13 13 0 0 1 26 0v40h12v-18a9 9 0 0 1 18 0v26a14 14 0 0 1-14 14h-16v50ZM214 226h-14a14 14 0 0 1-14-14v-22a9 9 0 0 1 18 0v16h10Z"/><path d="M948 262v-82a10 10 0 0 1 20 0v36h9v-14a7 7 0 0 1 14 0v18a11 11 0 0 1-11 11h-12v31ZM948 236h-9a11 11 0 0 1-11-11v-14a7 7 0 0 1 14 0v10h6Z"/></g>
+    </svg>
+    <svg class="sign" viewBox="0 0 400 330" role="img" aria-label="Las Vegas">
+      <path d="M118 130h14v200h-14ZM268 130h14v200h-14Z" fill="#5d2a66"/><path d="M118 130h5v200h-5ZM268 130h5v200h-5Z" fill="#ffa98a"/>
+      <path d="M200 76 388 158 200 258 12 158Z" fill="#f4505f" stroke="#f4505f" stroke-width="28" stroke-linejoin="round"/>
+      <path d="M200 76 388 158 200 258 12 158Z" fill="#fff5e1" stroke="#fff5e1" stroke-width="6" stroke-linejoin="round"/>
+      <g id="bulbs" fill="#ffe08a"></g>
+      <path d="M200 0 211 33 244 22 222 48 250 66 215 66 200 98 185 66 150 66 178 48 156 22 189 33Z" fill="#ffc93c"/><path d="M200 0v98l-15-32h-35l28-18-22-26 33 11Z" fill="#ffe08a"/>
+      <text x="200" y="186" text-anchor="middle" font-family="Yellowtail,cursive" font-size="80" fill="#f4505f">Las Vegas</text>
+      <text x="200" y="224" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="17" fill="#0d7378" data-t="tagline"></text>
+    </svg>
+  </div>
+  <div id="panel">
+    <p id="invite" hidden></p>
+    <label id="nameBox"><span data-t="yourName"></span><input id="name" maxlength="14" autocomplete="nickname" data-tp="nameHint"></label>
+    <button id="create" class="gold" data-t="create" hidden></button>
+    <div id="online" class="row" hidden><input id="codeIn" maxlength="4" data-tp="tableCode" autocapitalize="characters" autocomplete="off"><button id="join" class="gold" data-t="join"></button></div>
+    <button id="solo" data-t="playBot"></button>
+    <p id="offline" hidden data-t="offline"></p>
+    <div id="links"><button id="howTo" class="flat" data-t="howTo"></button><button id="install" class="flat" data-t="install" hidden></button></div>
+    <p id="iosHint" data-t="iosHint" hidden></p>
+    <footer><span data-t="createdBy"></span> <a href="https://www.linkedin.com/in/simone-candido/" target="_blank" rel="noopener">Simone Candido</a></footer>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <div id="stage">
+    <header>
+      <button id="menuBtn" class="icon" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button id="share"></button><span id="logo" aria-hidden="true">Las Vegas</span>
+      <button id="statsBtn" class="icon" data-ta="statsTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 5H4c0 4 1.5 5 3.5 5M17 5h3c0 4-1.5 5-3.5 5M12 14v5M8.5 20h7"/></svg></button>
+    </header>
+    <main>
+      <div id="foes"></div>
+      <div id="center"><div id="pot"></div><div id="board"></div><div id="msg" aria-live="polite"></div></div>
+    </main>
+    <div id="rail" role="img"><b class="l" data-t="lowIs"></b><div id="track"></div><b class="r" data-t="highIs"></b></div>
+    <div id="me">
+      <div id="reacts" hidden></div>
+      <div id="raise" hidden>
+        <output id="amount" for="slider"></output>
+        <input type="range" id="slider" data-tp="amount">
+        <div class="row" id="presets"><button data-k="min" data-t="min"></button><button data-k="half" data-t="half"></button><button data-k="pot" data-t="pot"></button><button data-k="all">All-in</button></div>
+      </div>
+      <div id="mine"><div id="seat"><div class="ava"></div><div id="info"></div></div><div id="hand"></div>
+        <button id="reactBtn" class="icon" data-ta="react" aria-expanded="false" aria-controls="reacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c2 2.6 6 2.6 8 0M9 9.5v.1M15 9.5v.1"/></svg></button></div>
+      <div id="acts"></div>
+    </div>
+  </div>
+  <aside id="side"><h2 data-t="statsTitle"></h2><ol class="scores"></ol><h3 data-t="pastTitle"></h3><div class="past"></div></aside>
+</section>
+
+<dialog id="setup"><h2 id="setupTitle"></h2>
+  <div id="versions" role="group" data-ta="version"></div><p id="presetNote"></p>
   <div class="row">
     <label><span data-t="ante"></span><select id="ante"><option>5<option selected>10<option>20<option>50</select></label>
     <label><span data-t="stack"></span><select id="stack"><option>500<option selected>1000<option>2000<option>5000</select></label>
   </div>
   <div id="optMain"></div>
   <details id="more"><summary data-t="more"></summary><div id="optMore"></div></details>
-  <button id="create" data-t="create" hidden></button>
-  <button id="solo" class="line" data-t="solo"></button>
-  <button id="install" class="line" data-t="install" hidden></button>
-  <p id="iosHint" data-t="iosHint" hidden style="margin:0"></p>
-  <p id="offline" hidden style="margin:0" data-t="offline"></p>
-  <details><summary data-t="howTo"></summary><div class="rulesText"></div></details>
-  <footer><span data-t="createdBy"></span> <a href="https://www.linkedin.com/in/simone-candido/" target="_blank" rel="noopener">Simone Candido</a></footer>
-</section>
-
-<section id="game" hidden>
-  <header><b>Las Vegas</b><button id="share"></button><button id="help" data-t="rules"></button><button id="exit" data-t="exit"></button></header>
-  <div id="felt"><main>
-    <div id="foes"></div>
-    <div id="center"><div id="pot"></div><div id="board"></div><div id="msg" aria-live="polite"></div></div>
-  </main>
-    <div id="reacts" hidden></div>
-    <button id="reactBtn" class="round" data-ta="react" aria-expanded="false" aria-controls="reacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c2 2.6 6 2.6 8 0M9 9.5v.1M15 9.5v.1"/></svg></button>
-    <button id="hostBtn" class="round" data-ta="tableTitle" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
-    <button id="statsBtn" class="round" data-ta="statsTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 5H4c0 4 1.5 5 3.5 5M17 5h3c0 4-1.5 5-3.5 5M12 14v5M8.5 20h7"/></svg></button>
-    <button id="sound" class="round" data-ta="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
-  </div>
-  <div id="me">
-    <div id="clock"><i></i></div>
-    <div id="mine"><div id="hand"></div><div id="info"></div></div>
-    <div id="raise" hidden>
-      <output id="amount" for="slider"></output>
-      <input type="range" id="slider" data-tp="amount">
-      <div class="row" id="presets"><button data-k="min" data-t="min"></button><button data-k="half" data-t="half"></button><button data-k="pot" data-t="pot"></button><button data-k="all">All-in</button></div>
-    </div>
-    <div id="acts"></div>
-  </div>
-</section>
-
-<dialog id="rules"><div id="langs2"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div><h2 data-t="howTo"></h2><div class="rulesText"></div><button id="rulesOk" class="gold" data-t="gotIt"></button></dialog>
-<dialog id="stats"><h2 data-t="statsTitle"></h2><ol id="scores"></ol><h3 data-t="pastTitle"></h3><div id="past"></div><button id="statsOk" class="gold" data-t="close"></button></dialog>
-<dialog id="hostBox"><h2 data-t="tableTitle"></h2><button id="pauseBtn" class="gold"></button>
-  <h3 data-t="ante"></h3><div class="row"><select id="newAnte" data-ta="ante"></select><button id="anteOk" data-t="change"></button></div><p id="anteNote" style="margin:6px 0 0"></p>
+  <button id="go" class="gold stick"></button></dialog>
+<dialog id="menu"><h2 data-t="menu"></h2><div class="list">
+  <button id="hostBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span data-t="tableTitle"></span></button>
+  <button id="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-1.5V19c3-.5 6-.5 8 1.5 2-2 5-2 8-1.5V4.5C17 4 14 4 12 6ZM12 6v14"/></svg><span data-t="howTo"></span></button>
+  <button id="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg><span id="soundText"></span></button>
+  <button id="exit" class="coral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11m-4-4 4 4-4 4"/></svg><span data-t="leave"></span></button></div>
+  <div class="seg" role="group" aria-label="Language / Lingua"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div></dialog>
+<dialog id="rules"><h2 data-t="howTo"></h2><div class="rulesText"></div><button id="rulesOk" class="gold" data-t="gotIt"></button></dialog>
+<dialog id="stats"><h2 data-t="statsTitle"></h2><ol class="scores"></ol><h3 data-t="pastTitle"></h3><div class="past"></div><button id="statsOk" class="gold" data-t="close"></button></dialog>
+<dialog id="hostBox"><h2 data-t="tableTitle"></h2><button id="pauseBtn" class="gold" style="margin-top:0"></button>
+  <h3 data-t="ante"></h3><div class="row"><select id="newAnte" data-ta="ante"></select><button id="anteOk" data-t="change"></button></div><p id="anteNote"></p>
   <h3 data-t="bots"></h3><div class="row"><select id="botLevel" data-ta="level"></select><button id="botAdd" data-t="add"></button></div>
-  <h3 data-t="players"></h3><div id="kicks"></div><button id="hostOk" class="line" data-t="close" style="margin-top:16px"></button></dialog>
-<dialog id="quit"><h2 data-t="quitTitle"></h2><span data-t="quitText"></span><button id="quitYes" class="gold" data-t="leave"></button><button id="quitNo" class="line" data-t="stay"></button></dialog>
+  <h3 data-t="players"></h3><div id="kicks"></div><button id="hostOk" data-t="close"></button></dialog>
+<dialog id="quit"><h2 data-t="quitTitle"></h2><p data-t="quitText"></p><button id="quitYes" class="coral" data-t="leave"></button><button id="quitNo" data-t="stay"></button></dialog>
+<div id="boom" hidden></div>
 <div id="toast" role="status" hidden></div>
 
 <script src="engine.js"></script>
-<script>{
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem('lv-' + k)); } catch { return null; } },
-  set(k, v) { try { v == null ? localStorage.removeItem('lv-' + k) : localStorage.setItem('lv-' + k, JSON.stringify(v)); } catch {} }
-};
-const { Game, botMove, botPass, low, high, RULES, PRESETS, LEVELS, BOT_NAMES, checkRules, seats } = LasVegas;
-const RANK = ['', 'A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'], SUIT = ['♥', '♦', '♣', '♠'].map(s => s + '\uFE0E');
-const num = n => n.toLocaleString(lang);
-const red = c => c.s < 2 ? ' red' : '';
-let picks = [], pickSeq = -1;
-let v = null, link = null, deadline = 0, raiseSeq = -1, lastTurn = -1, lastHand = null, toastT;
-
-{ // bulbs along the edge of the sign
-  const P = [[200, 69], [401, 158], [200, 267], [-1, 158]], out = [];
-  P.forEach(([x, y], i) => { const [a, b] = P[(i + 1) % 4]; for (let t = 0; t < 10; t++) out.push(`<circle class="bulb" r="4" cx="${x + (a - x) * t / 10}" cy="${y + (b - y) * t / 10}"/>`); });
-  $('bulbs').innerHTML = out.join('');
-}
-
-/* ---- Languages: English by default, the choice is remembered ---- */
-const TEXT = {
-  en: {
-    tagline: 'high, low or all', yourName: 'Your name', nameHint: 'What friends call you', tableCode: 'Table code', join: 'Join', ante: 'Ante', stack: 'Starting chips',
-    create: 'Create a table', offline: 'This page is the practice version. Playing with friends needs the game server.', solo: 'Practise against the computer',
-    statsTitle: 'Leaderboard', pastTitle: 'Recent hands', close: 'Close', noHands: 'The first hand will appear here.', noShow: 'Nobody showed their cards', handNo: 'Hand $', rebuys1: '1 rebuy', rebuysN: '$ rebuys', hasLeft: 'left the table',
-    tableTitle: 'Manage the table', players: 'Players', alone: 'Nobody else is here yet.', pause: 'Pause the game', resume: 'Resume the game', onBreak: 'The game is paused', waitResume: '$ will resume the game', change: 'Change', anteNext: 'Ante $ from the next hand',
-    remove: 'Remove', sure: 'Really remove?', err_kicked: 'The host removed you from the table', err_paused: 'The game is paused',
-    react: 'Reactions', r_clap: 'Applause', r_laugh: 'Laugh', r_shock: 'Shock', r_angry: 'Angry', r_luck: 'Good luck', r_money: 'Money gone', sound: 'Sounds',
-    install: 'Add to the Home Screen', iosHint: 'To keep the game on your iPhone: Share, then Add to Home Screen.', err_slow_down: 'Too many attempts, wait a few minutes',
-    howTo: 'How to play', rules: 'Rules', exit: 'Exit', amount: 'Bet amount', min: 'Minimum', half: '½ pot', pot: 'Pot', gotIt: 'Got it',
-    quitTitle: 'Leave the table?', quitText: 'If a hand is running you fold, and you lose the chips in front of you.', leave: 'Leave the table', stay: 'Stay',
-    reconnecting: 'Reconnecting…', invite: 'Invite $', offlineP: 'Disconnected', waiting: 'Waiting', dealer: 'Dealer', chips: '$ chips', bots: 'Computer players', level: 'Level', lv_easy: 'Easy', lv_normal: 'Normal', add: 'Add', addBot: 'Add computer', orBots: 'Or play with computer players.',
-    version: 'Game version', p_classic: 'Classic', p_light: 'Light', p_four: 'Four cards', p_pips: 'Pass the Pips', p_custom: 'Custom', more: 'Customise the rules', createdBy: 'Created by',
-    o_hand: 'Cards each', o_board: 'Cards in the middle', o_open: 'Already face up', o_faces: 'Any face card discards any other', o_pass: 'Pass a card to each neighbour', o_unpaired: 'No repeated rank in the middle', o_twoWinners: 'High and low to different players',
-    o_limit: 'Bet limit', o_rebuy: 'When your chips run out', o_grow: 'Ante doubles', yes: 'Yes', no: 'No', l_none: 'No limit', l_pot: 'The pot', l_fixed: 'One ante at a time', rb_false: 'You are out, last one wins', rb_true: 'You can get more', never: 'Never', every: 'Every $ hands',
-    upTo: 'Up to $ players.', passTo: 'To $:', tapCard: 'tap a card', passing: 'Pass one card to each neighbour', passBoth: 'Pass two cards to $', passBtn: 'Pass the cards', passWait: 'Waiting for the others to pass', gotCards: 'You got $', from: '$ from', chose: 'Ready', max: 'Maximum',
-    out: 'Out', youOut: 'You are out of chips', champion: '$ wins the tournament!', youChampion: 'You win the tournament!', restart: 'New tournament', waitRestart: '$ can start a new tournament', titles: 'tournaments won: $',
-    err_tournament_running: 'The tournament has already knocked someone out. Wait for the next one', err_no_rebuy: 'This table has no rebuys', err_bad_rules: 'Those rules do not work together',
-    sum: r => `${r.hand} cards each, ${r.board} in the middle${r.open ? `, ${r.open} already face up` : ''}.${r.pass ? ' You pass a card to each neighbour first.' : ''}${r.faces ? ' Any face card discards any other.' : ''}${r.twoWinners ? ' High and low go to different players.' : ''}`,
-    anteIs: 'Ante $', potIs: 'Pot $',
-    did_check: 'Check', did_call: 'Calls', did_bet: 'Bets', did_raise: 'Raises', did_fold: 'Folds', did_allin: 'All-in',
-    sendCode: 'Send the code $ to your friends: two are enough to start.', seated: '$ players at the table.', dealWhenReady: 'Deal when everyone is here.', waitDeal: 'Waiting for $ to deal.',
-    revealing: 'Turning a card over…', yourTurn: 'Your turn', turnOf: '$ to act', youWin: 'You win', wins: '$ wins', and: ' and ',
-    by_max: 'with the high', by_min: 'with the low', by_vegas: 'with Las Vegas', by_solo: 'because everyone else folded', by_side: 'from the side pot',
-    myBet: ', $ bet', nextHandIn: 'You join next hand', youFolded: 'You folded', lowIs: 'Low', highIs: 'High',
-    back: 'Back', bet: 'Bet', raise: 'Raise', fold: 'Fold', call: 'Call $', rebuy: 'Get $ new chips', deal: 'Deal', nextHand: 'Next hand', deals: '$ deals', raiseTo: 'Up to ',
-    you: 'You', codeLen: 'The code has 4 letters', inviteText: 'Come and play Las Vegas, table $', copied: 'Link copied',
-    err_no_connection: 'No connection, try again', err_need_name: 'Enter your name', err_no_table: 'This table does not exist', err_not_seated: 'You are no longer at this table',
-    err_table_full: 'The table is full', err_too_many_tables: 'Too many open tables, try again later', err_turn_passed: 'That turn is over', err_need_two: 'At least two players with chips are needed',
-    err_host_only: 'Only the host can deal', err_bad_bet: 'That bet is not valid', err_generic: 'That did not work, try again',
-    list: r => [`Everyone pays the ante and gets ${r.hand} cards. ${r.board} more lie in the middle, ${r.open ? `${r.open} of them already face up` : 'all face down'}.${r.unpaired ? ' No rank appears twice in the middle.' : ''}`,
-      r.pass && 'Before betting, everyone passes one card to the player on each side. With two players, both cards go to the other.',
-      `You bet first with ${r.open ? `${r.open} face up` : 'only your own cards'}, then again after each card is turned over: ${r.board - r.open + 1} rounds in all. You can check, call, raise or fold.`,
-      r.limit === 'pot' && 'A raise can be at most the size of the pot.', r.limit === 'fixed' && 'Each bet or raise is one ante, with at most 4 per round.',
-      `If you hold a card of the same rank as one face up in the middle, you discard it: 7 with 7, ${r.faces ? 'and any face card with any other' : 'King with King'}. The game does it for you.`,
-      'Face cards count 10, the others their number. An ace counts 1 for the low and 11 for the high.',
-      `At the end the highest and lowest scores take half the pot each. Ties split that half. ${r.twoWinners ? 'The low goes to someone who did not win the high.' : 'One player can win both.'}`,
-      'If you run out of cards you make Las Vegas: the hand ends and you take the whole pot.',
-      `When all-in you only win up to what you put in. ${r.rebuy ? 'If your chips run out you can get more.' : 'If your chips run out you are out, and the last player left wins.'}`,
-      r.grow && `The ante doubles every ${r.grow} hands.`, 'The chips are pretend.']
-  },
-  it: {
-    tagline: 'massimo o minimo', yourName: 'Il tuo nome', nameHint: 'Come ti chiamano al tavolo', tableCode: 'Codice tavolo', join: 'Entra', ante: 'Posta', stack: 'Fiches a testa',
-    create: 'Crea un tavolo', offline: 'Questa pagina è la versione di allenamento. Per giocare con gli amici serve il server del gioco.', solo: 'Allenati contro il computer',
-    statsTitle: 'Classifica', pastTitle: 'Ultime mani', close: 'Chiudi', noHands: 'Qui vedrai la prima mano.', noShow: 'Nessuno ha mostrato le carte', handNo: 'Mano $', rebuys1: '1 ricarica', rebuysN: '$ ricariche', hasLeft: 'ha lasciato il tavolo',
-    tableTitle: 'Gestisci il tavolo', players: 'Giocatori', alone: 'Non c’è ancora nessun altro.', pause: 'Metti in pausa', resume: 'Riprendi il gioco', onBreak: 'Il gioco è in pausa', waitResume: '$ farà riprendere il gioco', change: 'Cambia', anteNext: 'Posta $ dalla prossima mano',
-    remove: 'Togli', sure: 'Lo togli davvero?', err_kicked: 'Chi ospita ti ha tolto dal tavolo', err_paused: 'Il gioco è in pausa',
-    react: 'Reazioni', r_clap: 'Applauso', r_laugh: 'Risata', r_shock: 'Sorpresa', r_angry: 'Rabbia', r_luck: 'Buona fortuna', r_money: 'Soldi volati', sound: 'Suoni',
-    install: 'Aggiungi alla schermata Home', iosHint: 'Per tenere il gioco sull’iPhone: Condividi, poi Aggiungi alla schermata Home.', err_slow_down: 'Troppi tentativi, aspetta qualche minuto',
-    howTo: 'Come si gioca', rules: 'Regole', exit: 'Esci', amount: 'Importo della puntata', min: 'Minimo', half: '½ piatto', pot: 'Piatto', gotIt: 'Ho capito',
-    quitTitle: 'Lasci il tavolo?', quitText: 'Se la mano è in corso passi, e perdi le fiches che hai davanti.', leave: 'Lascia il tavolo', stay: 'Resto',
-    reconnecting: 'Mi sto ricollegando…', invite: 'Invita $', offlineP: 'Non collegato', waiting: 'Aspetta', dealer: 'Mazziere', chips: '$ fiches', bots: 'Avversari del computer', level: 'Livello', lv_easy: 'Facile', lv_normal: 'Normale', add: 'Aggiungi', addBot: 'Aggiungi PC', orBots: 'Oppure gioca con gli avversari del computer.',
-    version: 'Versione del gioco', p_classic: 'Classica', p_light: 'Leggera', p_four: 'Quattro carte', p_pips: 'Passa le carte', p_custom: 'Personalizzata', more: 'Personalizza le regole', createdBy: 'Creato da',
-    o_hand: 'Carte a testa', o_board: 'Carte al centro', o_open: 'Già scoperte', o_faces: 'Una figura scarta qualsiasi figura', o_pass: 'Passi una carta a ogni vicino', o_unpaired: 'Nessun valore ripetuto al centro', o_twoWinners: 'Massimo e minimo a giocatori diversi',
-    o_limit: 'Limite alle puntate', o_rebuy: 'Quando finisci le fiches', o_grow: 'La posta raddoppia', yes: 'Sì', no: 'No', l_none: 'Nessun limite', l_pot: 'Il piatto', l_fixed: 'Una posta alla volta', rb_false: 'Sei fuori, vince l’ultimo', rb_true: 'Puoi ricaricare', never: 'Mai', every: 'Ogni $ mani',
-    upTo: 'Fino a $ giocatori.', passTo: 'A $:', tapCard: 'tocca una carta', passing: 'Passa una carta a ogni vicino', passBoth: 'Passa due carte a $', passBtn: 'Passa le carte', passWait: 'Aspettiamo che passino gli altri', gotCards: 'Hai ricevuto $', from: '$ da', chose: 'Pronto', max: 'Massimo',
-    out: 'Fuori', youOut: 'Hai finito le fiches', champion: '$ vince il torneo!', youChampion: 'Hai vinto il torneo!', restart: 'Nuovo torneo', waitRestart: '$ può iniziare un nuovo torneo', titles: 'tornei vinti: $',
-    err_tournament_running: 'Nel torneo qualcuno è già uscito. Aspetta il prossimo', err_no_rebuy: 'A questo tavolo non si ricarica', err_bad_rules: 'Queste regole non vanno bene insieme',
-    sum: r => `${r.hand} carte a testa, ${r.board} al centro${r.open ? `, ${r.open} già scopert${r.open > 1 ? 'e' : 'a'}` : ''}.${r.pass ? ' Prima si passa una carta a ogni vicino.' : ''}${r.faces ? ' Una figura scarta qualsiasi figura.' : ''}${r.twoWinners ? ' Massimo e minimo vanno a giocatori diversi.' : ''}`,
-    anteIs: 'Posta $', potIs: 'Piatto $',
-    did_check: 'Check', did_call: 'Vede', did_bet: 'Punta', did_raise: 'Rilancia', did_fold: 'Passa', did_allin: 'All-in',
-    sendCode: 'Manda il codice $ agli amici: si parte in due.', seated: '$ giocatori al tavolo.', dealWhenReady: 'Quando ci siete tutti, dai le carte.', waitDeal: 'Aspettiamo che $ dia le carte.',
-    revealing: 'Si scopre una carta…', yourTurn: 'Tocca a te', turnOf: 'Tocca a $', youWin: 'Hai vinto', wins: '$ vince', and: ' e ',
-    by_max: 'col massimo', by_min: 'col minimo', by_vegas: 'con Las Vegas', by_solo: 'perché gli altri hanno passato', by_side: 'dal piatto laterale',
-    myBet: ', puntate $', nextHandIn: 'Entri alla prossima mano', youFolded: 'Hai passato', lowIs: 'Min', highIs: 'Max',
-    back: 'Indietro', bet: 'Punta', raise: 'Rilancia', fold: 'Passa', call: 'Vedi $', rebuy: 'Ricarica $ fiches', deal: 'Dai le carte', nextHand: 'Prossima mano', deals: '$ dà le carte', raiseTo: 'Fino a ',
-    you: 'Tu', codeLen: 'Il codice ha 4 lettere', inviteText: 'Vieni a giocare a Las Vegas, tavolo $', copied: 'Link copiato',
-    err_no_connection: 'Connessione assente, riprova', err_need_name: 'Scrivi il tuo nome', err_no_table: 'Questo tavolo non esiste', err_not_seated: 'Non sei più a questo tavolo',
-    err_table_full: 'Il tavolo è pieno', err_too_many_tables: 'Troppi tavoli aperti, riprova più tardi', err_turn_passed: 'Il turno è già passato', err_need_two: 'Servono almeno due giocatori con fiches',
-    err_host_only: 'Le carte le dà chi ospita il tavolo', err_bad_bet: 'Puntata non valida', err_generic: 'Non ha funzionato, riprova',
-    list: r => [`Ognuno mette la posta e riceve ${r.hand} carte. Al centro ce ne sono altre ${r.board}, ${r.open ? `di cui ${r.open} già scopert${r.open > 1 ? 'e' : 'a'}` : 'tutte coperte'}.${r.unpaired ? ' Al centro nessun valore si ripete.' : ''}`,
-      r.pass && 'Prima di puntare, ognuno passa una carta al giocatore di ciascun lato. In due, entrambe vanno all’altro.',
-      `Si punta una volta ${r.open ? `con ${r.open} cart${r.open > 1 ? 'e scoperte' : 'a scoperta'}` : 'guardando solo le tue carte'}, poi di nuovo dopo ogni carta scoperta: ${r.board - r.open + 1} giri in tutto. Puoi fare check, vedere, rilanciare o passare.`,
-      r.limit === 'pot' && 'Un rilancio può valere al massimo quanto il piatto.', r.limit === 'fixed' && 'Ogni puntata o rilancio vale una posta, al massimo 4 per giro.',
-      `Se hai in mano una carta dello stesso valore di una scoperta al centro, la scarti: 7 con 7, ${r.faces ? 'e una figura con qualsiasi altra figura' : 'Re con Re'}. Lo fa il gioco da solo.`,
-      'Le figure valgono 10, le altre il loro numero. L’asso vale 1 per il minimo e 11 per il massimo.',
-      `Alla fine il punteggio più alto e il più basso prendono metà piatto ciascuno. A pari punti quella metà si divide. ${r.twoWinners ? 'Il minimo va a chi non ha vinto il massimo.' : 'Uno solo può vincere tutti e due.'}`,
-      'Se resti senza carte fai Las Vegas: la mano finisce e prendi tutto il piatto.',
-      `Con un all-in vinci solo fino a quanto hai puntato. ${r.rebuy ? 'Se finisci le fiches puoi ricaricare.' : 'Se finisci le fiches sei fuori, e vince l’ultimo che resta.'}`,
-      r.grow && `La posta raddoppia ogni ${r.grow} mani.`, 'Le fiches sono finte.']
-  }
-};
-let lang = store.get('lang') === 'it' ? 'it' : 'en';
-// `$` is replaced through a function, so a name containing "$&" stays as typed.
-const t = (k, x) => TEXT[lang][k].replace('$', () => x ?? '');
-const tErr = e => TEXT[lang]['err_' + e.message] || t('err_generic');
-
-/* ---- Table options: remembered for next time ---- */
-const SHAPE = ['hand', 'board', 'open', 'faces', 'pass', 'unpaired', 'twoWinners'];
-const CHOICES = { rebuy: [false, true], hand: [3, 4, 5], board: [3, 4, 5, 6], open: [0, 1, 2, 3], limit: ['none', 'pot', 'fixed'], faces: [false, true], twoWinners: [false, true], pass: [false, true], unpaired: [false, true], grow: [0, 5, 10, 20] };
-let setup;
-try { setup = checkRules(store.get('rules') || { rebuy: false }); } catch { setup = checkRules({ rebuy: false }); }
-const shapeOf = name => ({ ...RULES, ...PRESETS[name] });
-const presetOf = r => Object.keys(PRESETS).find(n => SHAPE.every(k => shapeOf(n)[k] === r[k])) || 'custom';
-const choiceText = (k, x) => k === 'rebuy' ? t('rb_' + x) : k === 'limit' ? t('l_' + x) : k === 'grow' ? (x ? t('every', x) : t('never')) : typeof x === 'boolean' ? t(x ? 'yes' : 'no') : x;
-function drawOptions() {
-  const field = k => `<label><span>${t('o_' + k)}</span><select id="o-${k}" data-k="${k}">${CHOICES[k].map((x, i) => `<option value="${i}"${x === setup[k] ? ' selected' : ''}>${choiceText(k, x)}</option>`).join('')}</select></label>`;
-  const now = presetOf(setup), names = [...Object.keys(PRESETS), ...(now === 'custom' ? ['custom'] : [])];
-  $('preset').innerHTML = names.map(n => `<option value="${n}"${n === now ? ' selected' : ''}>${t('p_' + n)}</option>`).join('');
-  $('presetNote').textContent = TEXT[lang].sum(setup) + ' ' + t('upTo', seats(setup));
-  $('optMain').innerHTML = field('rebuy');
-  $('optMore').innerHTML = Object.keys(CHOICES).filter(k => k !== 'rebuy').map(field).join('');
-}
-function changeSetup(x) {
-  setup = { ...setup, ...x };
-  if (setup.open >= setup.board) setup.open = setup.board - 1;
-  store.set('rules', setup);
-  const id = document.activeElement?.id;
-  drawOptions(); drawRules(); $(id)?.focus();
-}
-$('preset').onchange = e => { if (e.target.value !== 'custom') changeSetup(Object.fromEntries(SHAPE.map(k => [k, shapeOf(e.target.value)[k]]))); };
-for (const id of ['optMain', 'optMore']) $(id).onchange = e => { const k = e.target.dataset.k; changeSetup({ [k]: CHOICES[k][e.target.value] }); };
-for (const id of ['ante', 'stack']) { const x = String(store.get(id)); if ([...$(id).options].some(o => o.text === x)) $(id).value = x; $(id).onchange = e => store.set(id, +e.target.value); }
-let level = LEVELS.includes(store.get('level')) ? store.get('level') : 'normal';
-const drawLevels = () => $('botLevel').innerHTML = LEVELS.map(l => `<option value="${l}"${l === level ? ' selected' : ''}>${t('lv_' + l)}</option>`).join('');
-$('botLevel').onchange = e => { level = e.target.value; store.set('level', level); };
-// The rules always describe the table you are at, or the one you are about to create.
-function drawRules() {
-  const html = '<ul>' + TEXT[lang].list(v?.rules || setup).filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
-  document.querySelectorAll('.rulesText').forEach(el => setHTML(el, html));
-}
-function setLang(l) {
-  lang = l; document.documentElement.lang = l;
-  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
-  document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); el.setAttribute('aria-label', t(el.dataset.tp)); });
-  document.querySelectorAll('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
-  drawOptions(); drawRules(); drawLevels();
-  document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
-  if (v) { render(v); if ($('stats').open) showStats(); }
-}
-document.querySelectorAll('[data-lang]').forEach(el => el.onclick = () => { store.set('lang', el.dataset.lang); setLang(el.dataset.lang); });
-
-function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3200); }
-function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
-
-/* ---- Sounds: made on the spot, nothing to download ---- */
-let audio = null, soundOn = store.get('sound') !== false;
-// Phones only allow sound after a touch.
-addEventListener('pointerdown', () => { if (!soundOn) return; try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume().catch(() => {}); } catch {} }, true);
-function tone(freq, at, len, type = 'triangle', vol = .16) {
-  const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime + at;
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.0001, s + len);
-  o.connect(g).connect(audio.destination); o.start(s); o.stop(s + len);
-}
-function noise(len, freq) {
-  const b = audio.createBuffer(1, audio.sampleRate * len, audio.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
-  const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
-  s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = .5;
-  s.connect(f).connect(g).connect(audio.destination); s.start();
-}
-const SOUNDS = {
-  card: () => noise(.13, 2200), chips: () => [0, .05, .09].forEach((a, i) => tone(2100 + i * 380, a, .07, 'sine', .1)),
-  turn: () => { tone(660, 0, .16); tone(880, .12, .24); }, win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .32)),
-  vegas: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .11, .4, 'square', .07)), pop: () => tone(520, 0, .1, 'sine')
-};
-function play(k) { if (soundOn && audio?.state === 'running' && !document.hidden) try { SOUNDS[k](); } catch {} }
-let heard = null;
-function soundsFor(s) {
-  const now = { hand: s.hand, shown: s.board.filter(Boolean).length, seq: s.turnSeq, phase: s.phase, pot: s.pot }, was = heard;
-  heard = now;
-  if (!was) return;
-  if (now.phase === 'end' && was.phase !== 'end') return play(s.result.wins.some(w => w.tags.includes('vegas')) ? 'vegas' : s.result.wins.some(w => w.id === s.me) ? 'win' : 'card');
-  if (now.hand !== was.hand || now.shown > was.shown) play('card');
-  else if (now.pot > was.pot) play('chips');
-  if (s.options && !s.paused && now.seq !== was.seq) play('turn');
-}
-const showSound = () => $('sound').setAttribute('aria-pressed', soundOn);
-$('sound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); showSound(); play('pop'); };
-showSound();
-
-/* ---- Reactions ---- */
-const REACT = { clap: '👏', laugh: '😂', shock: '😱', angry: '😡', luck: '🍀', money: '💸' };
-$('reacts').innerHTML = Object.entries(REACT).map(([k, e]) => `<button data-k="${k}" data-ta="r_${k}">${e}</button>`).join('');
-const openReacts = on => { $('reacts').hidden = !on; $('reactBtn').setAttribute('aria-expanded', on); };
-$('reactBtn').onclick = () => openReacts($('reacts').hidden);
-$('reacts').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k) { openReacts(false); link?.send('react', { kind: k }); } };
-addEventListener('pointerdown', e => { if (!e.target.closest('#reacts,#reactBtn')) openReacts(false); });
-function popReaction({ id, kind }) {
-  if (!v || !Object.hasOwn(REACT, kind)) return;
-  const el = id === v.me ? $('info') : document.querySelector(`[data-pid="${CSS.escape(id)}"]`);
-  if (!el) return;
-  const r = el.getBoundingClientRect(), b = document.createElement('div');
-  b.className = 'pop'; b.textContent = REACT[kind]; b.style.left = r.left + r.width / 2 + 'px'; b.style.top = r.top + r.height / 2 + 'px';
-  document.body.append(b); setTimeout(() => b.remove(), 1900); play('pop');
-  if (!matchMedia('(prefers-reduced-motion:reduce)').matches)
-    b.animate?.([{ transform: 'translate(-50%,-50%) scale(.3)' }, { transform: 'translate(-50%,-50%) scale(1.15)', offset: .12 }, { transform: 'translate(-50%,-60%) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-130%)', opacity: 0 }], 1900);
-}
-
-/* ---- Connections: server or local table ---- */
-async function post(name, body) {
-  let r, d;
-  try { r = await fetch('api/' + name, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); d = await r.json(); }
-  catch { throw new Error('no_connection'); }
-  if (!r.ok) throw Object.assign(new Error(d.error), { status: r.status });
-  return d;
-}
-function online(seat) {
-  store.set('seat', seat);
-  let es, retry, closed = false;
-  const open = () => {
-    es = new EventSource(`api/stream?code=${seat.code}&token=${seat.token}`);
-    es.onmessage = e => { if (!closed) render(JSON.parse(e.data)); };
-    es.addEventListener('kicked', () => { if (!closed) { home(); toast(t('err_kicked')); } });
-    es.addEventListener('react', e => { if (!closed) popReaction(JSON.parse(e.data)); });
-    es.onerror = () => {
-      if (closed) return;
-      es.close(); clearTimeout(retry);
-      toast(t('reconnecting'));
-      retry = setTimeout(async () => {
-        try { await post('check', seat); } catch (e) { if (e.status === 404) { if (!closed) { home(); toast(tErr(e)); } return; } }
-        if (!closed) open();
-      }, 1500);
-    };
-  };
-  open();
-  // Free hosts stop a server that gets no requests: keep it awake while someone is at the table.
-  const awake = setInterval(() => fetch('api/ping').catch(() => {}), 5 * 60000);
-  return {
-    stats: () => post('stats', seat),
-    send: (name, extra) => post(name, { ...seat, ...extra }).catch(e => toast(tErr(e))),
-    close(leave) { closed = true; clearInterval(awake); clearTimeout(retry); es.close(); store.set('seat', null); if (leave) post('leave', seat).catch(() => {}); }
-  };
-}
-function solo(name) {
-  const randInt = n => { const a = new Uint32Array(1), m = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(a); while (a[0] >= m); return a[0] % n; };
-  let g, timer;
-  const fresh = () => {
-    g = new Game({ randInt, rules: setup, ante: +$('ante').value, stack: +$('stack').value });
-    g.add('me', name); BOT_NAMES.slice(0, 3).forEach((n, i) => g.add('b' + i, n));
-    lastHand = heard = null;
-  };
-  const sync = () => {
-    clearTimeout(timer);
-    for (const p of g.players) if (g.phase === 'pass' && p.id !== 'me' && p.inHand && !p.give) g.give(p.id, botPass(g.view(p.id)));
-    render({ ...g.view('me'), host: 'me', solo: true, left: null });
-    if (g.phase === 'reveal') timer = setTimeout(() => { g.reveal(); sync(); }, 1300);
-    else if (g.phase === 'bet' && g.turn !== 'me') timer = setTimeout(() => { const m = botMove(g.view(g.turn)); g.act(g.turn, m.type, m.to); sync(); }, g.get('me').folded || !g.get('me').inHand ? 500 : 1000);
-  };
-  const begin = () => { if (g.rules.rebuy) for (const p of g.players) if (p.id !== 'me' && !p.chips) g.rebuy(p.id); g.start(); };
-  fresh(); begin(); sync();
-  return {
-    stats: async () => g.stats(),
-    send(name, x) { try { name === 'restart' ? (fresh(), begin()) : name === 'act' ? (x.type === 'pass' ? g.give('me', x.pick) : g.act('me', x.type, x.to)) : name === 'start' ? begin() : g.rebuy('me'); } catch (e) { toast(tErr(e)); } sync(); },
-    close() { clearTimeout(timer); }
-  };
-}
-
-/* ---- Drawing ---- */
-const PC = '<i class="pc" style="font-style:normal">PC</i>';
-function render(s) {
-  const newTable = !v; v = s; s.at ??= Date.now();
-  if (newTable) drawRules();
-  if (pickSeq !== s.turnSeq) { pickSeq = s.turnSeq; picks = []; }
-  const left = s.left == null ? null : Math.max(0, s.left - (Date.now() - s.at));
-  $('home').hidden = true; $('game').hidden = false;
-  soundsFor(s);
-  $('share').hidden = $('reactBtn').hidden = !!s.solo;
-  if (s.code) $('share').textContent = t('invite', s.code);
-  const me = s.players.find(p => p.id === s.me), end = s.phase === 'end', wins = end ? s.result.wins : [];
-  const won = id => wins.some(w => w.id === id);
-  const i = s.players.indexOf(me), foes = [...s.players.slice(i + 1), ...s.players.slice(0, i)];
-
-  setHTML($('foes'), foes.map(p => {
-    const shown = end && s.result.showdown && p.inHand && !p.folded, kept = p.cards.filter(c => c && !c.gone);
-    const state = !p.connected ? t('offlineP') : shown ? (kept.length ? `<em class="lo">${low(kept)}</em> / <em class="hi">${high(kept)}</em>` : 'Las Vegas!')
-      : p.chose ? t('chose') : !p.chips && !p.inHand && !s.rules.rebuy || end && !p.chips && !s.rules.rebuy ? t('out') : p.last ? t('did_' + p.last) + (p.bet ? ' ' + num(p.bet) : '') : !p.inHand && s.phase !== 'lobby' ? t('waiting') : p.id === s.dealer && s.phase !== 'lobby' ? t('dealer') : ' ';
-    return `<div data-pid="${esc(p.id)}" class="foe${p.folded || !p.connected || (!p.inHand && s.phase !== 'lobby') ? ' out' : ''}${p.id === s.turn ? ' turn' : ''}${won(p.id) ? ' won' : ''}"><strong>${esc(p.name)}${p.bot && !s.solo ? PC : ''}</strong>
-      <div class="minis n${p.cards.length}">${p.cards.map(c => c ? `<div class="mini${red(c)}${c.gone ? ' gone' : ''}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>` : '<div class="mini back"></div>').join('')}</div>
-      <span>${t('chips', num(p.chips))}</span><span>${state}</span></div>`;
-  }).join(''));
-
-  const fresh = lastHand !== s.hand; lastHand = s.hand;
-  if ($('board').children.length !== s.rules.board) {
-    $('board').innerHTML = '<div class="card"><div class="back"></div><div class="face"></div></div>'.repeat(s.rules.board);
-    $('board').style.setProperty('--n', Math.max(5, s.rules.board));
-  }
-  [...$('board').children].forEach((el, k) => {
-    const c = s.board[k];
-    if (c) { const f = el.lastChild; f.className = 'face' + red(c); setHTML(f, `${RANK[c.r]}<i>${SUIT[c.s]}</i>`); }
-    else if (fresh) setHTML(el.lastChild, '');
-    el.classList.toggle('up', !!c);
-  });
-  $('board').style.visibility = s.phase === 'lobby' ? 'hidden' : '';
-  $('pot').textContent = s.phase === 'lobby' ? t('anteIs', num(s.ante)) : t('potIs', num(s.pot));
-
-  const host = s.players.find(p => p.id === s.host), iHost = s.me === s.host;
-  const able = s.players.filter(p => p.connected && p.chips > 0).length, turnP = s.players.find(p => p.id === s.turn);
-  let msg = '';
-  const nameOf = id => esc(s.players.find(p => p.id === id)?.name), cardText = c => RANK[c.r] + SUIT[c.s];
-  if (s.paused) msg = `<p class="big">${t('onBreak')}</p>`;
-  else if (s.phase === 'lobby') msg = `<p>${TEXT[lang].sum(s.rules)}</p>` + (able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}${iHost ? ' ' + t('orBots') : ''}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`);
-  else if (s.phase === 'pass') {
-    const n = s.passing, two = n && n.next === n.prev, line = (id, k) => `<p>${t('passTo', nameOf(id))} <em>${picks[k] == null ? t('tapCard') : cardText(me.cards[picks[k]])}</em></p>`;
-    msg = !n ? `<p>${t('passWait')}</p>` : two ? `<p>${t('passBoth', nameOf(n.next))}</p>` : `<p>${t('passing')}</p>` + line(n.next, 0) + line(n.prev, 1);
-  }
-  else if (s.phase === 'reveal') msg = `<p>${t('revealing')}</p>`;
-  else if (s.phase === 'bet') msg = s.options ? `<p>${t('yourTurn')}</p>` : `<p>${t('turnOf', esc(turnP.name))}</p>`;
-  if (s.phase === 'bet' && !s.paused && s.board.filter(Boolean).length === s.rules.open) {
-    const got = me.cards.filter(c => c.from);
-    if (got.length) msg += `<p>${t('gotCards', got.map(c => `<em>${cardText(c)}</em> ${t('from', '').trim()} ${esc(c.from)}`).join(', '))}</p>`;
-  }
-  else if (end) {
-    msg = (s.champion ? `<p class="big champ">${s.champion.id === s.me ? t('youChampion') : t('champion', esc(s.champion.name))}</p>` : wins.some(w => w.tags.includes('vegas')) ? '<p class="big">Las Vegas!</p>' : '') +
-      wins.map(w => `<p>${w.id === s.me ? t('youWin') : t('wins', esc(w.name))} <em>${num(w.amount)}</em> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('');
-  }
-  setHTML($('msg'), msg);
-
-  const mine = me.cards.filter(c => !c.gone);
-  // Cards stay the same elements, so discards animate.
-  const key = s.hand + ':' + me.cards.map(c => c.r + '.' + c.s);
-  if ($('hand')._k !== key) { $('hand')._k = key; $('hand').innerHTML = me.cards.map((c, k) => `<button class="face${red(c)}" data-i="${k}">${RANK[c.r]}<i>${SUIT[c.s]}</i></button>`).join(''); }
-  $('hand').className = 'n' + me.cards.length + (s.passing && !s.paused ? ' pick' : '');
-  [...$('hand').children].forEach((el, k) => { el.tabIndex = s.passing ? 0 : -1; el.classList.toggle('on', picks.includes(k)); });
-  me.cards.forEach((c, k) => $('hand').children[k].classList.toggle('gone', c.gone));
-  $('hand').style.opacity = me.folded ? .4 : 1;
-  $('hand').hidden = !me.cards.length;
-  setHTML($('info'), `<strong>${esc(me.name)}</strong>${t('chips', num(me.chips))}${me.bet ? t('myBet', num(me.bet)) : ''}` +
-    (!me.inHand ? (!me.chips && !s.rules.rebuy ? '<br>' + t('youOut') : s.phase === 'lobby' || end ? '' : '<br>' + t('nextHandIn')) : me.folded ? '<br>' + t('youFolded') : mine.length ? `<div><span class="lo">${t('lowIs')} ${low(mine)}</span><span class="hi">${t('highIs')} ${high(mine)}</span></div>` : '<div class="hi">Las Vegas!</div>'));
-
-  drawHost(iHost);
-  if (end && $('stats').open && statsHand !== s.hand) showStats();
-
-  /* actions */
-  const o = s.paused ? null : s.options;
-  if (!o || raiseSeq !== s.turnSeq) $('raise').hidden = true;
-  drawActs(me, iHost, able, host);
-  if ((o || s.passing) && lastTurn !== s.turnSeq) { lastTurn = s.turnSeq; try { navigator.vibrate?.(60); } catch {} }
-
-  const bar = $('clock').firstElementChild;
-  $('clock').style.visibility = left == null ? 'hidden' : '';
-  if (left != null) {
-    bar.getAnimations?.().forEach(a => a.cancel());
-    bar.animate?.([{ transform: `scaleX(${left / s.turnMs})` }, { transform: 'scaleX(0)' }], { duration: Math.max(1, left), fill: 'forwards' });
-  }
-}
-function drawActs(me, iHost, able, host) {
-  const s = v, o = s.paused ? null : s.options, b = (k, label, c = '', d = '') => `<button data-a="${k}" class="${c}"${d}>${label}</button>`, up = t(s.curBet ? 'raise' : 'bet');
-  let h = '';
-  if (s.paused) h = iHost ? b('resume', t('resume'), 'gold') : `<span style="margin:auto">${t('waitResume', esc(host.name))}</span>`;
-  else if (s.passing) h = b('pass', t('passBtn'), 'gold', picks.length < 2 ? ' disabled' : '');
-  else if (o && !$('raise').hidden) h = b('back', t('back'), 'line') + b('raise', up, 'gold');
-  else if (o) h = b('fold', t('fold'), 'line') + (o.toCall ? b('call', t('call', num(o.toCall)), 'gold') : b('check', 'Check', 'gold')) + (!o.canRaise ? '' : o.minTo === o.maxTo ? b('only', o.maxTo === o.all ? 'All-in' : `${up} ${num(o.maxTo)}`) : b('open', up));
-  else if (s.phase === 'lobby' || s.phase === 'end') {
-    const again = s.champion || s.solo && !me.chips && !s.rules.rebuy;
-    if (again) h = iHost ? b('restart', t('restart'), 'gold') : `<span style="margin:auto">${t('waitRestart', esc(host.name))}</span>`;
-    else if (!me.chips && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
-    else if (iHost) h = (s.phase === 'lobby' && !s.solo && s.players.length < s.seats ? b('bot', t('addBot'), 'line') : '') + b('start', s.phase === 'lobby' ? t('deal') : t('nextHand'), 'gold', able < 2 && !s.solo ? ' disabled' : '');
-    else h = `<span style="margin:auto">${t('deals', esc(host.name))}</span>`;
-  } else if (!me.chips && !me.inHand && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
-  setHTML($('acts'), h);
-}
-const redrawActs = () => { const s = v; drawActs(s.players.find(p => p.id === s.me), s.me === s.host, s.players.filter(p => p.connected && p.chips > 0).length, s.players.find(p => p.id === s.host)); };
-function setAmount(x) {
-  const o = v.options;
-  x = Math.round(Math.max(o.minTo, Math.min(o.maxTo, x)));
-  $('slider').value = x; $('amount').textContent = (x === o.all ? 'All-in ' : v.curBet ? t('raiseTo') : '') + num(x); $('amount')._v = x;
-}
-$('slider').oninput = e => {
-  const o = v?.options; if (!o) return;
-  const x = +e.target.value, st = v.ante;
-  setAmount(x >= o.maxTo - st / 2 ? o.maxTo : x <= o.minTo ? o.minTo : Math.round(x / st) * st);
-};
-$('presets').onclick = e => {
-  const k = e.target.dataset.k, o = v?.options; if (!k || !o) return;
-  const afterCall = v.pot + o.toCall;
-  setAmount({ min: o.minTo, half: v.curBet + afterCall / 2, pot: v.curBet + afterCall, all: o.maxTo }[k]);
-};
-$('acts').onclick = e => {
-  const a = e.target.closest('button')?.dataset.a, o = v?.options;
-  if (!a) return;
-  if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; $('presets').lastElementChild.textContent = o.maxTo === o.all ? 'All-in' : t('max'); raiseSeq = v.turnSeq; $('raise').hidden = false; setAmount(o.minTo); return redrawActs(); }
-  if (a === 'back') { $('raise').hidden = true; return redrawActs(); }
-  if (a === 'resume') return link.send('pause', { on: false });
-  if (a === 'start' || a === 'rebuy' || a === 'restart') return link.send(a);
-  if (a === 'bot') return link.send('bot', { level });
-  if (a === 'pass') return link.send('act', { type: 'pass', seq: v.turnSeq, pick: picks });
-  if (a === 'only') return link.send('act', { type: 'raise', seq: v.turnSeq, to: o.maxTo });
-  link.send('act', { type: a, seq: v.turnSeq, to: a === 'raise' ? $('amount')._v : undefined });
-};
-
-$('hand').onclick = e => {
-  const el = e.target.closest('button');
-  if (!el || !v?.passing || v.paused) return;
-  const k = +el.dataset.i;
-  picks = picks.includes(k) ? picks.filter(x => x !== k) : picks.length < 2 ? [...picks, k] : [picks[0], k];
-  render(v);
-};
-
-/* ---- Leaderboard and recent hands ---- */
-let statsHand = -1;
-const mini = c => `<div class="mini${red(c)}${c.gone ? ' gone' : ''}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>`;
-async function showStats() {
-  statsHand = v.hand;
-  let d; try { d = await link.stats(); } catch (e) { return toast(tErr(e)); }
-  if (!v) return;
-  const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n));
-  $('scores').innerHTML = d.scores.map(p => {
-    const notes = [p.left ? t('hasLeft') : t('chips', num(p.chips)), p.rebuys && (p.rebuys === 1 ? t('rebuys1') : t('rebuysN', p.rebuys)), p.vegas && 'Las Vegas × ' + p.vegas, p.titles && t('titles', p.titles)].filter(Boolean);
-    return `<li><b>${esc(p.name)}</b><b class="${p.net > 0 ? 'up1' : p.net < 0 ? 'down1' : ''}">${sign(p.net)}</b><small>${notes.join(', ')}</small></li>`;
-  }).join('');
-  $('past').innerHTML = d.history.map(h => `<div><small>${t('handNo', h.hand)}, ${t('potIs', num(h.pot)).toLowerCase()}</small>
-    ${h.wins.map(w => `<p>${w.id === v.me ? t('youWin') : t('wins', esc(w.name))} <b>${num(w.amount)}</b> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('')}
-    ${h.board.length ? `<div class="minis">${h.board.map(mini).join('')}</div>` : ''}
-    ${h.hands.length ? h.hands.map(p => `<div class="minis"><span>${esc(p.name)}</span>${p.cards.map(mini).join('')}</div>`).join('') : `<small>${t('noShow')}</small>`}</div>`).join('') || `<p>${t('noHands')}</p>`;
-  if (!$('stats').open) { $('stats').showModal(); $('stats').scrollTop = 0; }
-}
-$('statsBtn').onclick = showStats;
-$('statsOk').onclick = () => $('stats').close();
-
-/* ---- Host controls ---- */
-let sureId = null;
-function drawHost(iHost) {
-  const s = v, on = iHost && !s.solo;
-  $('hostBtn').hidden = !on;
-  if (!on) { $('hostBox').close(); return; }
-  $('pauseBtn').textContent = t(s.paused ? 'resume' : 'pause');
-  $('anteNote').textContent = s.nextAnte ? t('anteNext', num(s.nextAnte)) : t('anteIs', num(s.ante));
-  setHTML($('kicks'), s.players.filter(p => p.id !== s.me).map(p => `<div><span>${esc(p.name)}${p.bot ? PC : ''}${p.connected ? '' : ` (${t('offlineP').toLowerCase()})`}</span><button data-id="${esc(p.id)}" class="${p.id === sureId ? '' : 'line'}">${t(p.id === sureId ? 'sure' : 'remove')}</button></div>`).join('') || t('alone'));
-}
-$('hostBtn').onclick = () => {
-  sureId = null; drawHost(true);
-  const now = v.nextAnte || v.ante, all = [...new Set([5, 10, 20, 50, 100, 200, 500, 1000, now])].filter(n => n * 5 <= v.stack).sort((a, b) => a - b);
-  $('newAnte').innerHTML = all.map(n => `<option value="${n}"${n === now ? ' selected' : ''}>${num(n)}</option>`).join('');
-  $('hostBox').showModal();
-};
-$('hostOk').onclick = () => $('hostBox').close();
-$('pauseBtn').onclick = () => { link.send('pause', { on: !v.paused }); $('hostBox').close(); };
-$('botAdd').onclick = () => link.send('bot', { level });
-$('anteOk').onclick = () => link.send('ante', { ante: +$('newAnte').value });
-$('kicks').onclick = e => {
-  const id = e.target.closest('button')?.dataset.id; if (!id) return;
-  if (sureId === id) { sureId = null; link.send('kick', { id }); } else { sureId = id; drawHost(true); }
-};
-
-/* ---- Joining and leaving ---- */
-function home(leave) {
-  link?.close(leave); link = null; v = null; heard = null; openReacts(false); lastHand = null; $('hand')._k = null;
-  document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  $('game').hidden = true; $('home').hidden = false; drawRules();
-}
-function myName(need) {
-  const n = $('name').value.trim();
-  if (!n && need) { $('name').focus(); toast(t('err_need_name')); return null; }
-  if (n) store.set('name', n);
-  return n || t('you');
-}
-async function enter(btn, path, body) {
-  const name = myName(true); if (!name) return;
-  btn.disabled = true;
-  try { link = online(await post(path, { name, ...body })); } catch (e) { toast(tErr(e)); }
-  btn.disabled = false;
-}
-$('create').onclick = e => enter(e.target, 'create', { ante: +$('ante').value, stack: +$('stack').value, rules: setup });
-$('join').onclick = e => $('codeIn').value.trim().length === 4 ? enter(e.target, 'join', { code: $('codeIn').value.trim() }) : toast(t('codeLen'));
-$('solo').onclick = () => { link = solo(myName(false)); };
-$('help').onclick = () => $('rules').showModal();
-$('rulesOk').onclick = () => $('rules').close();
-$('exit').onclick = () => v?.solo ? home() : $('quit').showModal();
-$('quitNo').onclick = () => $('quit').close();
-$('quitYes').onclick = () => home(true);
-$('share').onclick = async () => {
-  const url = location.origin + location.pathname + '#' + v.code;
-  try {
-    if (navigator.share) await navigator.share({ title: 'Las Vegas', text: t('inviteText', v.code), url });
-    else { await navigator.clipboard.writeText(url); toast(t('copied')); }
-  } catch (e) { if (e.name !== 'AbortError') toast(url); }
-};
-/* ---- Home Screen install ---- */
-let installer = null;
-const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('install').hidden = false; });
-$('install').onclick = async () => { $('install').hidden = true; try { await installer.prompt(); } catch {} };
-
-setLang(lang);
-$('name').value = store.get('name') || '';
-const invited = () => { const c = location.hash.slice(1).toUpperCase(); if (/^[A-Z]{4}$/.test(c)) $('codeIn').value = c; };
-invited(); addEventListener('hashchange', invited);
-(async () => {
-  let ok = false;
-  try { ok = (await (await fetch('api/ping')).json()).lasvegas === true; } catch {}
-  $('online').hidden = $('create').hidden = !ok; $('offline').hidden = ok;
-  $('iosHint').hidden = !(ok && !installed && /iPhone|iPad/.test(navigator.userAgent));
-  const seat = store.get('seat'), c = $('codeIn').value;
-  if (ok && seat && !link && (!c || c === seat.code)) link = online(seat);
-})();
-}</script>
+<script src="text.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

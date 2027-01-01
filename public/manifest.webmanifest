@@ -4,8 +4,8 @@
   "description": "Multiplayer hi-lo card game with pretend chips",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#3a0a1c",
-  "theme_color": "#3a0a1c",
+  "background_color": "#2a1233",
+  "theme_color": "#2a1233",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },

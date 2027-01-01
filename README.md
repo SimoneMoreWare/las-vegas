@@ -48,7 +48,16 @@ The host can add computer players (easy or normal) at any time from the table co
 
 - `public/engine.js`: rules and practice opponent, shared by server and browser
 - `server.js`: tables, turns, timers
-- `public/index.html`: the page; all its wording is in `TEXT`, one block per language
+- `public/index.html`: the page and its drawings (suits, face cards, sign)
+- `public/style.css`: the look; colours and fonts are at the top
+- `public/app.js`: drawing the table, motion, sounds, connections
+- `public/text.js`: all the wording, one block per language
+
+## Design
+
+A desert motel at dusk. Yellow always means high and pink always means low. On phones everything you touch is in
+the lower half and the table fits without scrolling. Motion only shows what changed and stops when the device asks
+for reduced motion. On computers: F fold, C check or call, R bet or raise, Enter confirm, Esc back, N next hand.
 
 ## Test
 

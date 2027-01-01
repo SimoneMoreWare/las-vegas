@@ -14,6 +14,8 @@ Chips stay pretend in everything below. Each section is in priority order.
 - [x] Quick reactions and sounds, with an off switch
 - [x] Add computer players to an online table when few people are around
 - [x] Tournament mode: rising ante, no rebuys, last one standing wins
+- [x] Full visual redesign, phone first, with a wide layout and keys for computers
+- [ ] Curiosities after a hand: odds and strategy
 - [ ] Spectator mode
 - [x] Install to the Home Screen (manifest and icon)
 - [ ] More languages
