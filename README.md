@@ -1,0 +1,37 @@
+# Las Vegas
+
+Multiplayer card game for phones, 2 to 10 players, in English and Italian. Pretend chips, no payments.
+
+## Run
+
+Needs Node 18 or later, nothing to install:
+
+    node server.js
+
+The terminal prints the address to open from phones on the same Wi-Fi.
+
+## Host it
+
+On render.com choose New > Blueprint and select this repository: `render.yaml` holds the configuration.
+Any host that keeps one Node process running works. Use a single instance: tables live in memory
+and are lost when the server restarts.
+
+## Rules
+
+- French deck without jokers, an ante, 3 cards each, 5 face down in the middle.
+- Betting before the first card is turned over and after each one (6 rounds). Check, call, raise, fold.
+- Cards in hand with the same rank as the card turned over are discarded automatically.
+- Face cards count 10; an ace counts 1 for the low and 11 for the high. One player can win both.
+- High and low take half the pot each; ties split that half.
+- A player with no cards left makes Las Vegas: the hand ends and they take every pot they are in.
+- All-in uses side pots: you only win up to what you put in.
+
+## Code
+
+- `public/engine.js`: rules and practice opponent, shared by server and browser
+- `server.js`: tables, turns, timers
+- `public/index.html`: the page; all its wording is in `TEXT`, one block per language
+
+## Test
+
+    npm test

@@ -1,0 +1,8 @@
+{
+  "name": "las-vegas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Las Vegas, a multiplayer card game",
+  "scripts": { "start": "node server.js", "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=18" }
+}

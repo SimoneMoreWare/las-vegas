@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Las Vegas</title>
+<meta name="claude:search" content="Las Vegas card game in English and Italian, a relative of hi-lo poker: three cards in hand, five face down on the table, matching ranks are discarded, high and low split the pot. Play with pretend chips against the computer or at a multiplayer table. Burgundy felt, a 1950s light-bulb sign, made for phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3a0a1c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700&family=Yellowtail&display=swap">
+<style>
+:root{--deep:#3a0a1c;--felt:#7c1534;--felt2:#96203f;--cream:#fff6e4;--ink:#2a0a14;--gold:#ffc63a;--teal:#5fe0d0;--soft:#f0c3c6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--cream);color-scheme:dark;font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:12px;padding:0 16px;font-weight:700;background:var(--felt2);color:var(--cream);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}button:disabled{opacity:.45}
+.gold{background:var(--gold);color:var(--ink)}.line{background:none;box-shadow:inset 0 0 0 2px var(--soft)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input,select{width:100%;height:48px;border-radius:12px;border:2px solid #b8536d;background:#4d0e25;padding:0 12px}
+input::placeholder{color:#d79aa6}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Home */
+#home{min-height:100%;max-width:460px;margin:auto;padding:12px 20px 32px;display:grid;gap:14px;align-content:start}
+#home>svg{width:100%;max-height:44vh}
+#home label{display:grid;gap:4px;font-weight:600}
+.row{display:flex;gap:10px}.row>*{flex:1}
+#langs{display:flex;justify-content:flex-end;gap:6px}#langs button{min-height:44px;padding:0 14px;font-size:15px}#langs [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#codeIn{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
+#codeIn::placeholder{letter-spacing:0;text-transform:none;font-weight:500}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+#langs2{display:flex;gap:6px;margin-bottom:12px}#langs2 button{margin:0;min-height:44px}#langs2 [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#rules ul,#home ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.bulb{animation:bulb 1.6s infinite steps(1)}.bulb:nth-child(even){animation-delay:.8s}
+@keyframes bulb{50%{fill:#ff8f4a}}
+
+/* Table */
+#game{height:100vh;height:100dvh;max-width:760px;margin:auto;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px}
+header b{font:400 27px/1 Yellowtail,cursive;color:var(--gold);flex:1;white-space:nowrap}
+header button{min-height:44px;padding:0 12px;font-size:15px}
+main{flex:1;overflow-y:auto;background:radial-gradient(ellipse at 50% 45%,var(--felt2),var(--felt) 75%);border-radius:28px;margin:0 6px;padding:12px 10px;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;box-shadow:inset 0 0 0 3px #5b0d25,inset 0 0 0 5px #c0566f}
+#foes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.foe{width:calc(33.3% - 6px);max-width:150px;background:#5b0d25;border-radius:14px;padding:7px 6px;text-align:center;font-size:14px;line-height:1.25;position:relative}
+.foe.out{opacity:.5}.foe.turn{box-shadow:0 0 0 3px var(--gold)}.foe.won{box-shadow:0 0 0 3px var(--teal)}
+.foe strong,.foe span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foe span{color:var(--soft)}
+.minis{display:flex;justify-content:center;gap:3px;height:36px;margin:4px 0}
+.mini{width:25px;height:36px;border-radius:4px;font:700 17px/1 "Barlow Condensed",sans-serif;background:var(--cream);color:var(--ink);display:grid;place-content:center}
+.mini i{font-style:normal;font-size:14px}
+.red{color:#c8102e}
+.back{background:repeating-linear-gradient(45deg,#14857c 0 4px,#0d6a63 4px 8px);box-shadow:inset 0 0 0 2px var(--cream)}
+.gone{opacity:.3}
+#center{text-align:center;display:grid;gap:8px}
+#pot{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
+#board{display:flex;justify-content:center;gap:6px;perspective:800px}
+.card{width:min(17.2%,76px);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;transition:transform .5s}
+.card.up{transform:rotateY(180deg)}
+.face,.card .back{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face{background:var(--cream);color:var(--ink);font:700 clamp(25px,8vw,36px)/1 "Barlow Condensed",sans-serif;padding:6px 7px;text-align:left}
+.face.red,.mini.red{color:#c8102e}
+.face i{font-style:normal;position:absolute;right:6px;bottom:5px;font-size:1.25em;line-height:.9}
+.card .face{transform:rotateY(180deg)}
+#msg{min-height:24px;font-weight:600}
+#msg p{margin:0}#msg .big{font:400 46px/1.1 Yellowtail,cursive;color:var(--gold)}
+#msg em{font-style:normal;color:var(--teal)}
+
+#me{padding:10px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:10px}
+#mine{display:flex;gap:12px;align-items:center}
+#hand{display:flex;gap:6px;flex:none;width:192px}
+#hand .face{position:relative;width:60px;height:84px;font-size:31px;transition:transform .5s,opacity .5s}
+#hand .gone{transform:translateY(-10px) rotate(7deg) scale(.82)}
+#info{line-height:1.3}#info strong{display:block;font-size:19px}
+#info div{display:flex;gap:12px;flex-wrap:wrap;font-weight:700}
+.hi{color:var(--gold)}.lo{color:var(--teal)}
+#clock{height:5px;border-radius:3px;background:#5b0d25;overflow:hidden}#clock i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
+#acts{display:flex;gap:8px;min-height:52px}#acts button{flex:1;min-height:52px;padding:0 6px;line-height:1.1}
+#raise{display:grid;gap:10px}
+#raise output{font:700 28px/1 "Barlow Condensed",sans-serif;color:var(--gold);text-align:center}
+#raise .row{gap:6px}#raise .row button{padding:0 4px;min-height:44px}
+input[type=range]{accent-color:var(--gold);padding:0;border:0;background:none;height:44px}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;margin:auto;width:fit-content;max-width:420px;background:var(--cream);color:var(--ink);padding:12px 16px;border-radius:12px;font-weight:600;z-index:9}
+dialog{border:0;border-radius:20px;background:var(--cream);color:var(--ink);max-width:440px;width:calc(100% - 32px);padding:20px;max-height:86vh;overflow:auto}
+dialog::backdrop{background:#1d040dd0}dialog h2{margin:0 0 10px;font-size:22px}dialog button{margin-top:16px;width:100%}
+dialog .line{box-shadow:inset 0 0 0 2px var(--felt);color:var(--felt)}
+@media(max-height:620px){.minis{height:28px}.mini{height:28px;font-size:15px}main{gap:6px;padding-block:8px;justify-content:flex-start}.card{width:min(14%,56px)}.face{font-size:24px}#hand .face{height:70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<h1>Las Vegas</h1>
+
+<section id="home">
+  <div id="langs" role="group" aria-label="Language / Lingua"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div>
+  <svg viewBox="0 0 400 290" role="img" aria-label="Las Vegas">
+    <path d="M118 120V290M282 120V290" stroke="#c98a96" stroke-width="10"/>
+    <path d="M200 76 388 158 200 258 12 158Z" fill="#c8102e" stroke="#c8102e" stroke-width="26" stroke-linejoin="round"/>
+    <path d="M200 76 388 158 200 258 12 158Z" fill="#fff6e4" stroke="#fff6e4" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M200 76 12 158 200 258Z" fill="#fffdf7"/>
+    <g id="bulbs" fill="#ffc63a"></g>
+    <path d="M200 2 210 34 242 24 220 48 246 66 213 65 200 96 187 65 154 66 180 48 158 24 190 34Z" fill="#ffc63a"/>
+    <path d="M200 2V96L187 65 154 66 180 48 158 24 190 34Z" fill="#ffdc7d"/>
+    <text x="200" y="184" text-anchor="middle" font-family="Yellowtail,cursive" font-size="76" fill="#c8102e">Las Vegas</text>
+    <text x="200" y="228" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="#0d6a63" data-t="tagline"></text>
+  </svg>
+  <label><span data-t="yourName"></span><input id="name" maxlength="14" autocomplete="nickname" data-tp="nameHint"></label>
+  <div id="online" hidden>
+    <div id="joinBox" style="display:grid;gap:12px">
+      <div class="row"><input id="codeIn" maxlength="4" data-tp="tableCode" autocapitalize="characters" autocomplete="off"><button id="join" class="gold" data-t="join"></button></div>
+      <div class="row">
+        <label><span data-t="ante"></span><select id="ante"><option>5<option selected>10<option>20<option>50</select></label>
+        <label><span data-t="stack"></span><select id="stack"><option>500<option selected>1000<option>2000<option>5000</select></label>
+      </div>
+      <button id="create" data-t="create"></button>
+    </div>
+  </div>
+  <p id="offline" hidden style="margin:0" data-t="offline"></p>
+  <button id="solo" class="line" data-t="solo"></button>
+  <details><summary data-t="howTo"></summary><div class="rulesText"></div></details>
+</section>
+
+<section id="game" hidden>
+  <header><b>Las Vegas</b><button id="share"></button><button id="help" data-t="rules"></button><button id="exit" data-t="exit"></button></header>
+  <main>
+    <div id="foes"></div>
+    <div id="center"><div id="pot"></div><div id="board"></div><div id="msg" aria-live="polite"></div></div>
+  </main>
+  <div id="me">
+    <div id="clock"><i></i></div>
+    <div id="mine"><div id="hand"></div><div id="info"></div></div>
+    <div id="raise" hidden>
+      <output id="amount" for="slider"></output>
+      <input type="range" id="slider" data-tp="amount">
+      <div class="row" id="presets"><button data-k="min" data-t="min"></button><button data-k="half" data-t="half"></button><button data-k="pot" data-t="pot"></button><button data-k="all">All-in</button></div>
+    </div>
+    <div id="acts"></div>
+  </div>
+</section>
+
+<dialog id="rules"><div id="langs2"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div><h2 data-t="howTo"></h2><div class="rulesText"></div><button id="rulesOk" class="gold" data-t="gotIt"></button></dialog>
+<dialog id="quit"><h2 data-t="quitTitle"></h2><span data-t="quitText"></span><button id="quitYes" class="gold" data-t="leave"></button><button id="quitNo" class="line" data-t="stay"></button></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="engine.js"></script>
+<script>{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('lv-' + k)); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem('lv-' + k) : localStorage.setItem('lv-' + k, JSON.stringify(v)); } catch {} }
+};
+const { Game, botMove, low, high } = LasVegas;
+const RANK = ['', 'A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'], SUIT = ['♥', '♦', '♣', '♠'].map(s => s + '\uFE0E');
+const num = n => n.toLocaleString(lang);
+const red = c => c.s < 2 ? ' red' : '';
+let v = null, link = null, deadline = 0, raiseSeq = -1, lastTurn = -1, lastHand = null, toastT;
+
+$('board').innerHTML = '<div class="card"><div class="back"></div><div class="face"></div></div>'.repeat(5);
+{ // bulbs along the edge of the sign
+  const P = [[200, 69], [401, 158], [200, 267], [-1, 158]], out = [];
+  P.forEach(([x, y], i) => { const [a, b] = P[(i + 1) % 4]; for (let t = 0; t < 10; t++) out.push(`<circle class="bulb" r="4" cx="${x + (a - x) * t / 10}" cy="${y + (b - y) * t / 10}"/>`); });
+  $('bulbs').innerHTML = out.join('');
+}
+
+/* ---- Languages: English by default, the choice is remembered ---- */
+const TEXT = {
+  en: {
+    tagline: 'high, low or all', yourName: 'Your name', nameHint: 'What friends call you', tableCode: 'Table code', join: 'Join', ante: 'Ante', stack: 'Starting chips',
+    create: 'Create a table', offline: 'This page is the practice version. Playing with friends needs the game server.', solo: 'Practise against the computer',
+    howTo: 'How to play', rules: 'Rules', exit: 'Exit', amount: 'Bet amount', min: 'Minimum', half: '½ pot', pot: 'Pot', gotIt: 'Got it',
+    quitTitle: 'Leave the table?', quitText: 'If a hand is running you fold, and you lose the chips in front of you.', leave: 'Leave the table', stay: 'Stay',
+    reconnecting: 'Reconnecting…', invite: 'Invite $', offlineP: 'Disconnected', waiting: 'Waiting', dealer: 'Dealer', chips: '$ chips', anteIs: 'Ante $', potIs: 'Pot $',
+    did_check: 'Check', did_call: 'Calls', did_bet: 'Bets', did_raise: 'Raises', did_fold: 'Folds', did_allin: 'All-in',
+    sendCode: 'Send the code $ to your friends: two are enough to start.', seated: '$ players at the table.', dealWhenReady: 'Deal when everyone is here.', waitDeal: 'Waiting for $ to deal.',
+    revealing: 'Turning a card over…', yourTurn: 'Your turn', turnOf: '$ to act', youWin: 'You win', wins: '$ wins', and: ' and ',
+    by_max: 'with the high', by_min: 'with the low', by_vegas: 'with Las Vegas', by_solo: 'because everyone else folded', by_side: 'from the side pot',
+    myBet: ', $ bet', nextHandIn: 'You join next hand', youFolded: 'You folded', lowIs: 'Low', highIs: 'High',
+    back: 'Back', bet: 'Bet', raise: 'Raise', fold: 'Fold', call: 'Call $', rebuy: 'Get $ new chips', deal: 'Deal', nextHand: 'Next hand', deals: '$ deals', raiseTo: 'Up to ',
+    you: 'You', codeLen: 'The code has 4 letters', inviteText: 'Come and play Las Vegas, table $', copied: 'Link copied',
+    err_no_connection: 'No connection, try again', err_need_name: 'Enter your name', err_no_table: 'This table does not exist', err_not_seated: 'You are no longer at this table',
+    err_table_full: 'The table is full', err_too_many_tables: 'Too many open tables, try again later', err_turn_passed: 'That turn is over', err_need_two: 'At least two players with chips are needed',
+    err_host_only: 'Only the host can deal', err_bad_bet: 'That bet is not valid', err_generic: 'That did not work, try again',
+    list: ['Everyone pays the ante and gets 3 cards. Five more lie face down in the middle.',
+      'You bet once seeing only your 3 cards, then again after each card is turned over: 6 rounds in all. You can check, call, raise or fold.',
+      'If you hold a card of the same rank as the one turned over, you discard it: 7 with 7, King with King. The game does it for you.',
+      'Face cards count 10, the others their number. An ace counts 1 for the low and 11 for the high.',
+      'At the end the highest and lowest scores take half the pot each. Ties split that half. One player can win both.',
+      'If you run out of cards you make Las Vegas: the hand ends and you take the whole pot.',
+      'When all-in you only win up to what you put in. The chips are pretend.']
+  },
+  it: {
+    tagline: 'massimo o minimo', yourName: 'Il tuo nome', nameHint: 'Come ti chiamano al tavolo', tableCode: 'Codice tavolo', join: 'Entra', ante: 'Posta', stack: 'Fiches a testa',
+    create: 'Crea un tavolo', offline: 'Questa pagina è la versione di allenamento. Per giocare con gli amici serve il server del gioco.', solo: 'Allenati contro il computer',
+    howTo: 'Come si gioca', rules: 'Regole', exit: 'Esci', amount: 'Importo della puntata', min: 'Minimo', half: '½ piatto', pot: 'Piatto', gotIt: 'Ho capito',
+    quitTitle: 'Lasci il tavolo?', quitText: 'Se la mano è in corso passi, e perdi le fiches che hai davanti.', leave: 'Lascia il tavolo', stay: 'Resto',
+    reconnecting: 'Mi sto ricollegando…', invite: 'Invita $', offlineP: 'Non collegato', waiting: 'Aspetta', dealer: 'Mazziere', chips: '$ fiches', anteIs: 'Posta $', potIs: 'Piatto $',
+    did_check: 'Check', did_call: 'Vede', did_bet: 'Punta', did_raise: 'Rilancia', did_fold: 'Passa', did_allin: 'All-in',
+    sendCode: 'Manda il codice $ agli amici: si parte in due.', seated: '$ giocatori al tavolo.', dealWhenReady: 'Quando ci siete tutti, dai le carte.', waitDeal: 'Aspettiamo che $ dia le carte.',
+    revealing: 'Si scopre una carta…', yourTurn: 'Tocca a te', turnOf: 'Tocca a $', youWin: 'Hai vinto', wins: '$ vince', and: ' e ',
+    by_max: 'col massimo', by_min: 'col minimo', by_vegas: 'con Las Vegas', by_solo: 'perché gli altri hanno passato', by_side: 'dal piatto laterale',
+    myBet: ', puntate $', nextHandIn: 'Entri alla prossima mano', youFolded: 'Hai passato', lowIs: 'Min', highIs: 'Max',
+    back: 'Indietro', bet: 'Punta', raise: 'Rilancia', fold: 'Passa', call: 'Vedi $', rebuy: 'Ricarica $ fiches', deal: 'Dai le carte', nextHand: 'Prossima mano', deals: '$ dà le carte', raiseTo: 'Fino a ',
+    you: 'Tu', codeLen: 'Il codice ha 4 lettere', inviteText: 'Vieni a giocare a Las Vegas, tavolo $', copied: 'Link copiato',
+    err_no_connection: 'Connessione assente, riprova', err_need_name: 'Scrivi il tuo nome', err_no_table: 'Questo tavolo non esiste', err_not_seated: 'Non sei più a questo tavolo',
+    err_table_full: 'Il tavolo è pieno', err_too_many_tables: 'Troppi tavoli aperti, riprova più tardi', err_turn_passed: 'Il turno è già passato', err_need_two: 'Servono almeno due giocatori con fiches',
+    err_host_only: 'Le carte le dà chi ospita il tavolo', err_bad_bet: 'Puntata non valida', err_generic: 'Non ha funzionato, riprova',
+    list: ['Ognuno mette la posta e riceve 3 carte. Al centro ce ne sono 5 coperte.',
+      'Si punta una volta guardando solo le tue 3 carte, poi di nuovo dopo ogni carta scoperta: 6 giri in tutto. Puoi fare check, vedere, rilanciare o passare.',
+      'Se hai in mano una carta dello stesso valore di quella scoperta, la scarti: 7 con 7, Re con Re. Lo fa il gioco da solo.',
+      'Le figure valgono 10, le altre il loro numero. L’asso vale 1 per il minimo e 11 per il massimo.',
+      'Alla fine il punteggio più alto e il più basso prendono metà piatto ciascuno. A pari punti quella metà si divide. Uno solo può vincere tutti e due.',
+      'Se resti senza carte fai Las Vegas: la mano finisce e prendi tutto il piatto.',
+      'Con un all-in vinci solo fino a quanto hai puntato. Le fiches sono finte.']
+  }
+};
+let lang = store.get('lang') === 'it' ? 'it' : 'en';
+// `$` is replaced through a function, so a name containing "$&" stays as typed.
+const t = (k, x) => TEXT[lang][k].replace('$', () => x ?? '');
+const tErr = e => TEXT[lang]['err_' + e.message] || t('err_generic');
+function setLang(l) {
+  lang = l; document.documentElement.lang = l;
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); el.setAttribute('aria-label', t(el.dataset.tp)); });
+  document.querySelectorAll('.rulesText').forEach(el => el.innerHTML = '<ul>' + TEXT[l].list.map(x => `<li>${x}</li>`).join('') + '</ul>');
+  document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
+  if (v) render(v);
+}
+document.querySelectorAll('[data-lang]').forEach(el => el.onclick = () => { store.set('lang', el.dataset.lang); setLang(el.dataset.lang); });
+
+function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3200); }
+function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+
+/* ---- Connections: server or local table ---- */
+async function post(name, body) {
+  let r, d;
+  try { r = await fetch('api/' + name, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); d = await r.json(); }
+  catch { throw new Error('no_connection'); }
+  if (!r.ok) throw Object.assign(new Error(d.error), { status: r.status });
+  return d;
+}
+function online(seat) {
+  store.set('seat', seat);
+  let es, retry, closed = false;
+  const open = () => {
+    es = new EventSource(`api/stream?code=${seat.code}&token=${seat.token}`);
+    es.onmessage = e => { if (!closed) render(JSON.parse(e.data)); };
+    es.onerror = () => {
+      if (closed) return;
+      es.close(); clearTimeout(retry);
+      toast(t('reconnecting'));
+      retry = setTimeout(async () => {
+        try { await post('check', seat); } catch (e) { if (e.status === 404) { if (!closed) { home(); toast(tErr(e)); } return; } }
+        if (!closed) open();
+      }, 1500);
+    };
+  };
+  open();
+  // Free hosts stop a server that gets no requests: keep it awake while someone is at the table.
+  const awake = setInterval(() => fetch('api/ping').catch(() => {}), 5 * 60000);
+  return {
+    send: (name, extra) => post(name, { ...seat, ...extra }).catch(e => toast(tErr(e))),
+    close(leave) { closed = true; clearInterval(awake); clearTimeout(retry); es.close(); store.set('seat', null); if (leave) post('leave', seat).catch(() => {}); }
+  };
+}
+function solo(name) {
+  const randInt = n => { const a = new Uint32Array(1), m = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(a); while (a[0] >= m); return a[0] % n; };
+  const g = new Game({ randInt });
+  g.add('me', name); ['Carmela', 'Totò', 'Nonna Pina'].forEach((n, i) => g.add('b' + i, n));
+  let timer;
+  const sync = () => {
+    clearTimeout(timer);
+    render({ ...g.view('me'), host: 'me', solo: true, left: null });
+    if (g.phase === 'reveal') timer = setTimeout(() => { g.reveal(); sync(); }, 1300);
+    else if (g.phase === 'bet' && g.turn !== 'me') timer = setTimeout(() => { const m = botMove(g.view(g.turn)); g.act(g.turn, m.type, m.to); sync(); }, g.get('me').folded ? 500 : 1000);
+  };
+  const begin = () => { for (const p of g.players) if (p.id !== 'me' && !p.chips) g.rebuy(p.id); g.start(); };
+  begin(); sync();
+  return {
+    send(name, x) { try { name === 'act' ? g.act('me', x.type, x.to) : name === 'start' ? begin() : g.rebuy('me'); } catch (e) { toast(tErr(e)); } sync(); },
+    close() { clearTimeout(timer); }
+  };
+}
+
+/* ---- Drawing ---- */
+function render(s) {
+  v = s; s.at ??= Date.now();
+  const left = s.left == null ? null : Math.max(0, s.left - (Date.now() - s.at));
+  $('home').hidden = true; $('game').hidden = false;
+  $('share').hidden = !!s.solo;
+  if (s.code) $('share').textContent = t('invite', s.code);
+  const me = s.players.find(p => p.id === s.me), end = s.phase === 'end', wins = end ? s.result.wins : [];
+  const won = id => wins.some(w => w.id === id);
+  const i = s.players.indexOf(me), foes = [...s.players.slice(i + 1), ...s.players.slice(0, i)];
+
+  setHTML($('foes'), foes.map(p => {
+    const shown = end && s.result.showdown && p.inHand && !p.folded, kept = p.cards.filter(c => c && !c.gone);
+    const state = !p.connected ? t('offlineP') : shown ? (kept.length ? `<em class="lo">${low(kept)}</em> / <em class="hi">${high(kept)}</em>` : 'Las Vegas!')
+      : p.last ? t('did_' + p.last) + (p.bet ? ' ' + num(p.bet) : '') : !p.inHand && s.phase !== 'lobby' ? t('waiting') : p.id === s.dealer && s.phase !== 'lobby' ? t('dealer') : ' ';
+    return `<div class="foe${p.folded || !p.connected || (!p.inHand && s.phase !== 'lobby') ? ' out' : ''}${p.id === s.turn ? ' turn' : ''}${won(p.id) ? ' won' : ''}"><strong>${esc(p.name)}</strong>
+      <div class="minis">${p.cards.map(c => c ? `<div class="mini${red(c)}${c.gone ? ' gone' : ''}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>` : '<div class="mini back"></div>').join('')}</div>
+      <span>${t('chips', num(p.chips))}</span><span>${state}</span></div>`;
+  }).join(''));
+
+  const fresh = lastHand !== s.hand; lastHand = s.hand;
+  [...$('board').children].forEach((el, k) => {
+    const c = s.board[k];
+    if (c) { const f = el.lastChild; f.className = 'face' + red(c); setHTML(f, `${RANK[c.r]}<i>${SUIT[c.s]}</i>`); }
+    else if (fresh) setHTML(el.lastChild, '');
+    el.classList.toggle('up', !!c);
+  });
+  $('board').style.visibility = s.phase === 'lobby' ? 'hidden' : '';
+  $('pot').textContent = s.phase === 'lobby' ? t('anteIs', num(s.ante)) : t('potIs', num(s.pot));
+
+  const host = s.players.find(p => p.id === s.host), iHost = s.me === s.host;
+  const able = s.players.filter(p => p.connected && p.chips > 0).length, turnP = s.players.find(p => p.id === s.turn);
+  let msg = '';
+  if (s.phase === 'lobby') msg = able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`;
+  else if (s.phase === 'reveal') msg = `<p>${t('revealing')}</p>`;
+  else if (s.phase === 'bet') msg = s.options ? `<p>${t('yourTurn')}</p>` : `<p>${t('turnOf', esc(turnP.name))}</p>`;
+  else if (end) {
+    msg = (wins.some(w => w.tags.includes('vegas')) ? '<p class="big">Las Vegas!</p>' : '') +
+      wins.map(w => `<p>${w.id === s.me ? t('youWin') : t('wins', esc(w.name))} <em>${num(w.amount)}</em> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('');
+  }
+  setHTML($('msg'), msg);
+
+  const mine = me.cards.filter(c => !c.gone);
+  // Cards stay the same elements, so discards animate.
+  const key = s.hand + ':' + me.cards.length;
+  if ($('hand')._k !== key) { $('hand')._k = key; $('hand').innerHTML = me.cards.map(c => `<div class="face${red(c)}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>`).join(''); }
+  me.cards.forEach((c, k) => $('hand').children[k].classList.toggle('gone', c.gone));
+  $('hand').style.opacity = me.folded ? .4 : 1;
+  $('hand').hidden = !me.cards.length;
+  setHTML($('info'), `<strong>${esc(me.name)}</strong>${t('chips', num(me.chips))}${me.bet ? t('myBet', num(me.bet)) : ''}` +
+    (!me.inHand ? (s.phase === 'lobby' || end ? '' : '<br>' + t('nextHandIn')) : me.folded ? '<br>' + t('youFolded') : mine.length ? `<div><span class="lo">${t('lowIs')} ${low(mine)}</span><span class="hi">${t('highIs')} ${high(mine)}</span></div>` : '<div class="hi">Las Vegas!</div>'));
+
+  /* actions */
+  const o = s.options;
+  if (!o || raiseSeq !== s.turnSeq) $('raise').hidden = true;
+  drawActs(me, iHost, able, host);
+  if (o && lastTurn !== s.turnSeq) { lastTurn = s.turnSeq; try { navigator.vibrate?.(60); } catch {} }
+
+  const bar = $('clock').firstElementChild;
+  $('clock').style.visibility = left == null ? 'hidden' : '';
+  if (left != null) {
+    bar.getAnimations?.().forEach(a => a.cancel());
+    bar.animate?.([{ transform: `scaleX(${left / s.turnMs})` }, { transform: 'scaleX(0)' }], { duration: Math.max(1, left), fill: 'forwards' });
+  }
+}
+function drawActs(me, iHost, able, host) {
+  const s = v, o = s.options, b = (k, label, c = '', d = '') => `<button data-a="${k}" class="${c}"${d}>${label}</button>`, up = t(s.curBet ? 'raise' : 'bet');
+  let h = '';
+  if (o && !$('raise').hidden) h = b('back', t('back'), 'line') + b('raise', up, 'gold');
+  else if (o) h = b('fold', t('fold'), 'line') + (o.toCall ? b('call', t('call', num(o.toCall)), 'gold') : b('check', 'Check', 'gold')) + (o.canRaise ? b('open', up) : '');
+  else if (s.phase === 'lobby' || s.phase === 'end') {
+    if (!me.chips) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
+    else if (iHost) h = b('start', s.phase === 'lobby' ? t('deal') : t('nextHand'), 'gold', able < 2 && !s.solo ? ' disabled' : '');
+    else h = `<span style="margin:auto">${t('deals', esc(host.name))}</span>`;
+  } else if (!me.chips && !me.inHand) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
+  setHTML($('acts'), h);
+}
+const redrawActs = () => { const s = v; drawActs(s.players.find(p => p.id === s.me), s.me === s.host, s.players.filter(p => p.connected && p.chips > 0).length, s.players.find(p => p.id === s.host)); };
+function setAmount(x) {
+  const o = v.options;
+  x = Math.round(Math.max(o.minTo, Math.min(o.maxTo, x)));
+  $('slider').value = x; $('amount').textContent = (x === o.maxTo ? 'All-in ' : v.curBet ? t('raiseTo') : '') + num(x); $('amount')._v = x;
+}
+$('slider').oninput = e => {
+  const o = v?.options; if (!o) return;
+  const x = +e.target.value, st = v.ante;
+  setAmount(x >= o.maxTo - st / 2 ? o.maxTo : x <= o.minTo ? o.minTo : Math.round(x / st) * st);
+};
+$('presets').onclick = e => {
+  const k = e.target.dataset.k, o = v?.options; if (!k || !o) return;
+  const afterCall = v.pot + o.toCall;
+  setAmount({ min: o.minTo, half: v.curBet + afterCall / 2, pot: v.curBet + afterCall, all: o.maxTo }[k]);
+};
+$('acts').onclick = e => {
+  const a = e.target.closest('button')?.dataset.a, o = v?.options;
+  if (!a) return;
+  if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; raiseSeq = v.turnSeq; $('raise').hidden = false; setAmount(o.minTo); return redrawActs(); }
+  if (a === 'back') { $('raise').hidden = true; return redrawActs(); }
+  if (a === 'start' || a === 'rebuy') return link.send(a);
+  link.send('act', { type: a, seq: v.turnSeq, to: a === 'raise' ? $('amount')._v : undefined });
+};
+
+/* ---- Joining and leaving ---- */
+function home(leave) {
+  link?.close(leave); link = null; v = null; lastHand = null; $('hand')._k = null;
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('game').hidden = true; $('home').hidden = false;
+}
+function myName(need) {
+  const n = $('name').value.trim();
+  if (!n && need) { $('name').focus(); toast(t('err_need_name')); return null; }
+  if (n) store.set('name', n);
+  return n || t('you');
+}
+async function enter(btn, path, body) {
+  const name = myName(true); if (!name) return;
+  btn.disabled = true;
+  try { link = online(await post(path, { name, ...body })); } catch (e) { toast(tErr(e)); }
+  btn.disabled = false;
+}
+$('create').onclick = e => enter(e.target, 'create', { ante: +$('ante').value, stack: +$('stack').value });
+$('join').onclick = e => $('codeIn').value.trim().length === 4 ? enter(e.target, 'join', { code: $('codeIn').value.trim() }) : toast(t('codeLen'));
+$('solo').onclick = () => { link = solo(myName(false)); };
+$('help').onclick = () => $('rules').showModal();
+$('rulesOk').onclick = () => $('rules').close();
+$('exit').onclick = () => v?.solo ? home() : $('quit').showModal();
+$('quitNo').onclick = () => $('quit').close();
+$('quitYes').onclick = () => home(true);
+$('share').onclick = async () => {
+  const url = location.origin + location.pathname + '#' + v.code;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Las Vegas', text: t('inviteText', v.code), url });
+    else { await navigator.clipboard.writeText(url); toast(t('copied')); }
+  } catch (e) { if (e.name !== 'AbortError') toast(url); }
+};
+setLang(lang);
+$('name').value = store.get('name') || '';
+const invited = () => { const c = location.hash.slice(1).toUpperCase(); if (/^[A-Z]{4}$/.test(c)) $('codeIn').value = c; };
+invited(); addEventListener('hashchange', invited);
+(async () => {
+  let ok = false;
+  try { ok = (await (await fetch('api/ping')).json()).lasvegas === true; } catch {}
+  $('online').hidden = !ok; $('offline').hidden = ok;
+  const seat = store.get('seat'), c = $('codeIn').value;
+  if (ok && seat && !link && (!c || c === seat.code)) link = online(seat);
+})();
+}</script>
+</body>
+</html>
