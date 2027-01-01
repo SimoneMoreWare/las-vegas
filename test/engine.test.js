@@ -237,3 +237,10 @@ test('a full table never runs out of cards, even without repeated ranks in the m
     assert.equal(new Set([...g.board, ...g.players.flatMap(p => p.cards)].map(c => c.r * 4 + c.s)).size, 50);
   }
 });
+
+test('the scripts of the page parse, and both languages have the same texts', () => {
+  const fs = require('node:fs'), vm = require('node:vm'), read = f => fs.readFileSync(require('node:path').join(__dirname, '../public', f), 'utf8');
+  for (const f of ['engine.js', 'text.js', 'app.js']) new vm.Script(read(f), { filename: f });
+  const T = vm.runInNewContext(read('text.js') + ';TEXT');
+  assert.equal(Object.keys(T.en).sort().join(), Object.keys(T.it).sort().join());
+});

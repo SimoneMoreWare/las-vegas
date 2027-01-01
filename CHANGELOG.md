@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.4
+
+- Clearer words in the curiosities: what each percentage means
+- Tests also check that the scripts of the page load
+
 ## 0.6.3
 
 - Animations start on for everyone; the menu turns them off

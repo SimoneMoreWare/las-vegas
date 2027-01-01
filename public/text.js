@@ -1,9 +1,9 @@
 // Every word on the page, one block per language. `$` is where a value goes.
 const TEXT = {
   en: {
-    curio: 'Odds', curioTitle: 'About that hand', curioMenu: 'About the last hand', g_same: 'all different', g_2: 'a pair', g_22: 'two pairs', g_3: 'three of a kind', g_32: 'three of a kind and a pair', g_4: 'four of a kind',
-    dealtOdds: (g, p) => `You were dealt ${g}: it happens in ${p} of hands.`, vegasFrom: x => `From here, Las Vegas comes 1 time in ${x}.`, vegasNever: 'From here Las Vegas is impossible: there are not enough cards in the middle.', vegasMade: 'And you made it!',
-    chances: 'Your chances, card by card', cardCol: 'Card', onlyHand: 'Start', oneIn: '1 in $', chanceNote: (n, k) => `Estimate against ${n === 1 ? 'one opponent' : n + ' opponents'} with random cards, if nobody folds.${k ? ' Las Vegas wins both halves.' : ''}`,
+    under1: 'fewer than 1', curio: 'Odds', curioTitle: 'About that hand', curioMenu: 'About the last hand', g_same: 'all different', g_2: 'a pair', g_22: 'two pairs', g_3: 'three of a kind', g_32: 'three of a kind and a pair', g_4: 'four of a kind',
+    dealtOdds: (g, p) => `You were dealt ${g}. That happens in ${p} hands out of 100.`, vegasFrom: x => `From here, Las Vegas comes 1 time in ${x}.`, vegasNever: 'From here Las Vegas is impossible: there are not enough cards in the middle.', vegasMade: 'And you made it!',
+    chances: 'Your chance of winning, card by card', cardCol: 'Card', onlyHand: 'Start', oneIn: '1 in $', chanceNote: (n, k) => `Each row is your chance of winning that half of the pot, with your cards and the ones face up by then. Estimated against ${n === 1 ? 'one opponent' : n + ' opponents'} with random cards, if nobody folds.${k ? ' Las Vegas wins both halves.' : ''}`,
     tip: 'Playing tip', moreTip: 'Another tip', tip_ace: 'The ace is the best card to hold: it counts 1 for the low and 11 for the high, so it helps both ways.',
     tip_pair: 'A pair is stronger than it looks: one card in the middle can discard both, and that brings Las Vegas closer. Very low and very high pairs are the best.',
     tip_high: p => `The high is fragile: every discard lowers it. With that hand you lose at least one card ${p} of the time.`, tip_low: 'The low improves by itself: every discard lowers your score and brings you closer to Las Vegas.',
@@ -49,9 +49,9 @@ const TEXT = {
       r.grow && `The ante doubles every ${r.grow} hands.`, 'The chips are pretend.']
   },
   it: {
-    curio: 'Curiosità', curioTitle: 'Curiosità sulla mano', curioMenu: 'Curiosità sull’ultima mano', g_same: 'carte tutte diverse', g_2: 'una coppia', g_22: 'due coppie', g_3: 'un tris', g_32: 'un tris e una coppia', g_4: 'quattro carte uguali',
-    dealtOdds: (g, p) => `Avevi ${g}: probabilità ${p}.`, vegasFrom: x => `Da qui il Las Vegas arriva 1 volta su ${x}.`, vegasNever: 'Da qui il Las Vegas è impossibile: al centro non ci sono abbastanza carte.', vegasMade: 'E tu l’hai fatto!',
-    chances: 'Le tue probabilità, carta per carta', cardCol: 'Carta', onlyHand: 'Inizio', oneIn: '1 su $', chanceNote: (n, k) => `Stima contro ${n === 1 ? 'un avversario' : n + ' avversari'} con carte a caso, se nessuno passa.${k ? ' Il Las Vegas vince tutte e due le metà.' : ''}`,
+    under1: 'meno di 1', curio: 'Curiosità', curioTitle: 'Curiosità sulla mano', curioMenu: 'Curiosità sull’ultima mano', g_same: 'carte tutte diverse', g_2: 'carte con una coppia', g_22: 'carte con due coppie', g_3: 'carte con un tris', g_32: 'carte con un tris e una coppia', g_4: 'quattro carte uguali',
+    dealtOdds: (g, p) => `Ti sono capitate ${g}. Succede in ${p} mani su 100.`, vegasFrom: x => `Da qui il Las Vegas arriva 1 volta su ${x}.`, vegasNever: 'Da qui il Las Vegas è impossibile: al centro non ci sono abbastanza carte.', vegasMade: 'E tu l’hai fatto!',
+    chances: 'Probabilità di vincere, carta per carta', cardCol: 'Carta', onlyHand: 'Inizio', oneIn: '1 su $', chanceNote: (n, k) => `Ogni riga dice quanto era probabile vincere quella metà del piatto, con le tue carte e quelle scoperte fino a lì. È una stima contro ${n === 1 ? 'un avversario' : n + ' avversari'} con carte a caso, se nessuno passa.${k ? ' Il Las Vegas vince tutte e due le metà.' : ''}`,
     tip: 'Un consiglio', moreTip: 'Un altro consiglio', tip_ace: 'L’asso è la carta migliore da avere: vale 1 per il minimo e 11 per il massimo, quindi aiuta in tutti e due i casi.',
     tip_pair: 'Una coppia è più forte di quanto sembra: una sola carta al centro può scartarle tutte e due, e ti avvicina al Las Vegas. Le migliori sono quelle molto basse e quelle molto alte.',
     tip_high: p => `Il massimo è fragile: ogni scarto lo abbassa. Probabilità di perdere almeno una carta con quella mano: ${p}.`, tip_low: 'Il minimo migliora da solo: ogni scarto abbassa il punteggio e ti avvicina al Las Vegas.',

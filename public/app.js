@@ -514,6 +514,7 @@ function handFacts(s, me) {
     foes: Math.max(1, s.players.filter(p => p.inHand).length - 1), made: !me.folded && me.cards.every(c => c.gone) };
 }
 const pct = x => x === 0 || x === 1 ? x * 100 + '%' : x < .01 ? '<1%' : x > .99 ? '>99%' : Math.round(x * 100) + '%';
+const per100 = x => x < .01 ? t('under1') : Math.round(x * 100);
 const oneIn = x => num(1 / x < 10 ? Math.round(10 / x) / 10 : Math.round(1 / x));
 function tipsFor(q) {
   const g = groups(q.cards), total = low(q.cards), ace = q.cards.some(c => c.r === 1), plain = q.rules.hand === 3 && g[0] === 1 && !ace;
@@ -531,7 +532,7 @@ async function showCurio() {
   const start = q.up.slice(0, q.steps[0]), first = vegasOdds(q.cards, start, q.rules);
   // Cards chosen by the neighbours are not a random deal, so their rarity means nothing.
   $('curioHand').innerHTML = `<div class="cards n${q.cards.length}">${q.cards.map(c => `<div class="face${red(c)}">${cardFace(c)}</div>`).join('')}</div>` +
-    (q.rules.pass ? '' : `<p>${T.dealtOdds(t('g_' + kind), pct(groupOdds(g)))}</p>`) + `<p>${first ? T.vegasFrom(oneIn(first)) : from.length ? T.vegasNever : ''}</p>` + (q.made ? `<p><strong>${t('vegasMade')}</strong></p>` : '');
+    (q.rules.pass ? '' : `<p>${T.dealtOdds(t('g_' + kind), per100(groupOdds(g)))}</p>`) + `<p>${first ? T.vegasFrom(oneIn(first)) : from.length ? T.vegasNever : ''}</p>` + (q.made ? `<p><strong>${t('vegasMade')}</strong></p>` : '');
   $('curioNote').textContent = T.chanceNote(q.foes, true);
   const table = () => $('curioTable').innerHTML = `<tr><th>${t('cardCol')}</th><th>${t('highIs')}</th><th>${t('lowIs')}</th><th>Las Vegas</th></tr>` + q.steps.map((k, i) => {
     const x = q.rows[i];
