@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Two cars drive along the road on the home screen
+
 ## 0.6.0
 
 - Curiosities after a hand: how likely your cards were, your chances card by card, and a playing tip
