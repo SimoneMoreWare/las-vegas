@@ -4,7 +4,7 @@
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.LasVegas = make();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const HAND = 3, BOARD = 5, MAX_PLAYERS = 10;
+  const HAND = 3, BOARD = 5, MAX_PLAYERS = 10, KEEP_HANDS = 20, KEEP_PAST = 30;
   const err = m => { throw Object.assign(new Error(m), { user: true }); };
 
   // Card: {r: 1..13, s: 0..3}
@@ -29,7 +29,8 @@
   class Game {
     constructor({ ante = 10, stack = 1000, randInt = n => Math.floor(Math.random() * n) } = {}) {
       Object.assign(this, { ante, stack, randInt, players: [], phase: 'lobby', hand: 0, board: [], shown: 0,
-        turn: null, turnSeq: 0, curBet: 0, minRaise: ante, dealer: null, result: null });
+        turn: null, turnSeq: 0, curBet: 0, minRaise: ante, dealer: null, result: null,
+        nextAnte: null, history: [], past: [] });
     }
     get(id) { return this.players.find(p => p.id === id); }
     get running() { return this.phase === 'bet' || this.phase === 'reveal'; }
@@ -39,7 +40,7 @@
     add(id, name) {
       this.players = this.players.filter(p => !p.left || (this.running && p.total));
       if (this.players.length >= MAX_PLAYERS) err('table_full');
-      const p = { id, name, chips: this.stack, rebuys: 0, connected: true, left: false,
+      const p = { id, name, chips: this.stack, rebuys: 0, hands: 0, vegas: 0, connected: true, left: false,
         cards: [], inHand: false, folded: false, bet: 0, total: 0, acted: false, last: '' };
       this.players.push(p);
       return p;
@@ -50,11 +51,27 @@
       p.left = true; p.connected = false;
       if (this.running && p.inHand) { if (!p.folded) this.fold(p); }
       else if (!this.running || !p.total) this.players = this.players.filter(x => x !== p);
+      if (p.hands) this.past = [...this.past, { ...this.score(p), chips: 0, left: true }].slice(-KEEP_PAST);
     }
     rebuy(id) {
       const p = this.get(id);
       if (!p || p.chips > 0 || (this.running && p.inHand)) err('cannot_rebuy');
       p.chips = this.stack; p.rebuys++;
+    }
+    // Mid-hand the new ante waits for the next deal.
+    setAnte(n) {
+      if (!Number.isInteger(n) || n < 1 || n * 5 > this.stack) err('bad_stakes');
+      if (this.running) this.nextAnte = n; else { this.ante = n; this.nextAnte = null; }
+    }
+    // Net of rebuys: chips bet in a running hand are not lost yet.
+    score(p) {
+      const chips = p.chips + (this.running && !p.left ? p.total : 0);
+      return { id: p.id, name: p.name, chips, net: chips - this.stack * (1 + p.rebuys), rebuys: p.rebuys, vegas: p.vegas, hands: p.hands, left: false };
+    }
+    // Everything here has already been shown to the whole table.
+    stats() {
+      const scores = [...this.players.filter(p => !p.left).map(p => this.score(p)), ...this.past];
+      return { scores: scores.sort((a, b) => b.net - a.net), history: [...this.history].reverse() };
     }
     ready() { return this.players.filter(p => p.connected && !p.left && p.chips > 0); }
 
@@ -66,6 +83,7 @@
       this.players = this.players.filter(p => !p.left);
       const inHand = this.ready();
       this.dealer = order.find(p => inHand.includes(p)).id;
+      if (this.nextAnte) { this.ante = this.nextAnte; this.nextAnte = null; }
       const d = shuffle(deck(), this.randInt);
       for (const p of this.players) {
         const on = inHand.includes(p);
@@ -73,7 +91,7 @@
         if (on) {
           p.cards = d.splice(0, HAND).map(c => ({ ...c, gone: false }));
           const a = Math.min(this.ante, p.chips);
-          p.chips -= a; p.total = a;
+          p.chips -= a; p.total = a; p.hands++;
         }
       }
       this.board = d.splice(0, BOARD);
@@ -185,6 +203,11 @@
       for (const id in won) this.get(id).chips += won[id];
       this.result = { pot, showdown: live.length > 1,
         wins: Object.keys(won).filter(id => won[id]).map(id => ({ id, name: this.get(id).name, amount: won[id], tags: [...(tags[id] || [])] })) };
+      for (const p of live) if (p.cards.every(c => c.gone)) p.vegas++;
+      this.history = [...this.history, {
+        hand: this.hand, pot, board: this.board.slice(0, this.shown), wins: this.result.wins,
+        hands: live.length > 1 ? live.map(p => ({ id: p.id, name: p.name, cards: p.cards.map(c => ({ ...c })) })) : []
+      }].slice(-KEEP_HANDS);
       for (const p of this.players) p.bet = 0;
       this.turn = null; this.turnSeq++; this.phase = 'end';
     }
@@ -193,7 +216,7 @@
     view(me) {
       const open = this.phase === 'end' && this.result.showdown;
       return {
-        me, phase: this.phase, hand: this.hand, ante: this.ante, stack: this.stack, dealer: this.dealer,
+        me, phase: this.phase, hand: this.hand, ante: this.ante, nextAnte: this.nextAnte, stack: this.stack, dealer: this.dealer,
         pot: this.phase === 'end' ? this.result.pot : this.pot,
         turn: this.turn, turnSeq: this.turnSeq, curBet: this.curBet, options: this.options(me), result: this.result,
         board: this.board.map((c, i) => i < this.shown ? c : null),

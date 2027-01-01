@@ -47,3 +47,23 @@ test('manifest and icons are served, other files are not', async () => {
   for (const f of ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) assert.equal((await fetch(`${URL_}/${f}`)).status, 200);
   for (const f of ['server.js', '../server.js', 'package.json']) assert.equal((await fetch(`${URL_}/${f}`)).status, 404);
 });
+test('only the host can pause, change the ante and remove players', async () => {
+  const host = await post('create', table, '7.7.7.7'), bob = await post('join', { name: 'Bob', code: host.code }, '7.7.7.8');
+  const open = async seat => { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream?code=${seat.code}&token=${seat.token}`, { signal: stop.signal }), s = { text: '', stop }; (async () => { for await (const c of r.body) s.text += Buffer.from(c); s.ended = true; })().catch(() => {}); return s; };
+  const wait = () => new Promise(r => setTimeout(r, 80));
+  const a = await open(host), b = await open(bob); await wait();
+  const last = s => JSON.parse(s.text.trim().split('\n\n').filter(x => x.startsWith('data: ')).at(-1).slice(6));
+  const ids = last(a).players.map(p => p.id);
+  for (const [n, x] of [['pause', { on: true }], ['ante', { ante: 20 }], ['kick', { id: ids[0] }], ['start', {}]]) assert.equal((await post(n, { ...bob, ...x })).status, 403);
+  await post('start', host); await post('pause', { ...host, on: true }); await wait();
+  const v = last(a), turn = v.turn === ids[0] ? host : bob;
+  assert.equal(v.paused, true); assert.equal(v.left, null);
+  assert.equal((await post('act', { ...turn, type: 'check', seq: v.turnSeq })).error, 'paused');
+  await post('pause', { ...host, on: false }); await wait(); assert.ok(last(a).left > 44000);
+  assert.equal((await post('act', { ...turn, type: 'check', seq: v.turnSeq })).status, 200);
+  assert.equal((await post('kick', { ...host, id: ids[0] })).status, 400);
+  assert.equal((await post('kick', { ...host, id: ids[1] })).status, 200); await wait();
+  assert.match(b.text, /event: kicked/); assert.ok(b.ended); assert.equal((await post('check', bob)).status, 404);
+  assert.equal(last(a).phase, 'end'); assert.equal((await post('stats', host)).scores.length, 2);
+  a.stop.abort();
+});

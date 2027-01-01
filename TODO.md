@@ -21,9 +21,9 @@ Chips stay pretend in everything below. Each section is in priority order.
 the discard rule. More cards each lowers the maximum number of players (52 cards).
 
 ## At the table
-- [ ] Host can remove a player, pause, and change the ante between hands
-- [ ] Evening leaderboard: won or lost net of rebuys, number of Las Vegas
-- [ ] History of recent hands
+- [x] Host can remove a player, pause, and change the ante between hands
+- [x] Evening leaderboard: won or lost net of rebuys, number of Las Vegas
+- [x] History of recent hands
 - [x] Quick reactions and sounds, with an off switch
 - [ ] Add computer players to an online table when few people are around
 - [ ] Tournament mode: rising ante, no rebuys, last one standing wins

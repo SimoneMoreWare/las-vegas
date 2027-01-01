@@ -87,11 +87,18 @@ main{flex:1;overflow-y:auto;background:radial-gradient(ellipse at 50% 45%,var(--
 input[type=range]{accent-color:var(--gold);padding:0;border:0;background:none;height:44px}
 #felt{flex:1;min-height:0;position:relative;display:flex}#felt main{padding-bottom:58px}
 .round{position:absolute;bottom:10px;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:#5b0d25;display:grid;place-content:center;font-size:23px}
-#reactBtn{left:20px}#sound{right:20px}.round svg{width:24px;height:24px;fill:none;stroke:var(--cream);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#reactBtn{left:20px}#sound{right:20px}#statsBtn{right:74px}#hostBtn{left:74px}.round svg{width:24px;height:24px;fill:none;stroke:var(--cream);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
 #reacts{position:absolute;left:14px;bottom:64px;display:flex;background:var(--cream);border-radius:28px;padding:4px;box-shadow:0 4px 14px #1d040d99;z-index:3}
 #reacts button{width:46px;height:46px;min-height:0;padding:0;background:none;font-size:27px}
 .pop{position:fixed;font-size:46px;line-height:1;pointer-events:none;z-index:8;transform:translate(-50%,-50%)}
+#scores{list-style:none;margin:0;padding:0}#scores li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:8px 0;border-bottom:1px solid #e3cfc0}
+#scores b{overflow-wrap:anywhere}#scores b+b{font:700 24px/1.1 "Barlow Condensed",sans-serif;text-align:right}#scores small,#past small{grid-column:1/-1;font-size:14px;color:#70404f}
+.up1{color:#0d6a63}.down1{color:#b30d28}
+dialog h3{font-size:18px;margin:20px 0 4px}#past>div{padding:10px 0;border-bottom:1px solid #e3cfc0}#past p{margin:2px 0}
+#past .minis{justify-content:flex-start;height:auto;margin:4px 0;align-items:center;flex-wrap:wrap}#past .mini{height:34px;box-shadow:inset 0 0 0 1px #c9a99c}#past .minis span{width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hostBox .row{align-items:end}#hostBox button{margin:0}#hostBox select{background:#fff;color:var(--ink);color-scheme:light}#hostBox label{font-weight:600}
+#kicks div{display:flex;align-items:center;gap:10px;padding:6px 0}#kicks span{flex:1;overflow-wrap:anywhere}#kicks button{width:auto;flex:none;min-height:44px}
 #toast{position:fixed;left:16px;right:16px;bottom:96px;margin:auto;width:fit-content;max-width:420px;background:var(--cream);color:var(--ink);padding:12px 16px;border-radius:12px;font-weight:600;z-index:9}
 dialog{border:0;border-radius:20px;background:var(--cream);color:var(--ink);max-width:440px;width:calc(100% - 32px);padding:20px;max-height:86vh;overflow:auto}
 dialog::backdrop{background:#1d040dd0}dialog h2{margin:0 0 10px;font-size:22px}dialog button{margin-top:16px;width:100%}
@@ -142,6 +149,8 @@ dialog .line{box-shadow:inset 0 0 0 2px var(--felt);color:var(--felt)}
   </main>
     <div id="reacts" hidden></div>
     <button id="reactBtn" class="round" data-ta="react" aria-expanded="false" aria-controls="reacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c2 2.6 6 2.6 8 0M9 9.5v.1M15 9.5v.1"/></svg></button>
+    <button id="hostBtn" class="round" data-ta="tableTitle" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <button id="statsBtn" class="round" data-ta="statsTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 5H4c0 4 1.5 5 3.5 5M17 5h3c0 4-1.5 5-3.5 5M12 14v5M8.5 20h7"/></svg></button>
     <button id="sound" class="round" data-ta="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
   </div>
   <div id="me">
@@ -157,6 +166,10 @@ dialog .line{box-shadow:inset 0 0 0 2px var(--felt);color:var(--felt)}
 </section>
 
 <dialog id="rules"><div id="langs2"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div><h2 data-t="howTo"></h2><div class="rulesText"></div><button id="rulesOk" class="gold" data-t="gotIt"></button></dialog>
+<dialog id="stats"><h2 data-t="statsTitle"></h2><ol id="scores"></ol><h3 data-t="pastTitle"></h3><div id="past"></div><button id="statsOk" class="gold" data-t="close"></button></dialog>
+<dialog id="hostBox"><h2 data-t="tableTitle"></h2><button id="pauseBtn" class="gold"></button>
+  <h3 data-t="ante"></h3><div class="row"><select id="newAnte" data-ta="ante"></select><button id="anteOk" data-t="change"></button></div><p id="anteNote" style="margin:6px 0 0"></p>
+  <h3 data-t="players"></h3><div id="kicks"></div><button id="hostOk" class="line" data-t="close" style="margin-top:16px"></button></dialog>
 <dialog id="quit"><h2 data-t="quitTitle"></h2><span data-t="quitText"></span><button id="quitYes" class="gold" data-t="leave"></button><button id="quitNo" class="line" data-t="stay"></button></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -186,6 +199,9 @@ const TEXT = {
   en: {
     tagline: 'high, low or all', yourName: 'Your name', nameHint: 'What friends call you', tableCode: 'Table code', join: 'Join', ante: 'Ante', stack: 'Starting chips',
     create: 'Create a table', offline: 'This page is the practice version. Playing with friends needs the game server.', solo: 'Practise against the computer',
+    statsTitle: 'Leaderboard', pastTitle: 'Recent hands', close: 'Close', noHands: 'The first hand will appear here.', noShow: 'Nobody showed their cards', handNo: 'Hand $', rebuys1: '1 rebuy', rebuysN: '$ rebuys', hasLeft: 'left the table',
+    tableTitle: 'Manage the table', players: 'Players', alone: 'Nobody else is here yet.', pause: 'Pause the game', resume: 'Resume the game', onBreak: 'The game is paused', waitResume: '$ will resume the game', change: 'Change', anteNext: 'Ante $ from the next hand',
+    remove: 'Remove', sure: 'Really remove?', err_kicked: 'The host removed you from the table', err_paused: 'The game is paused',
     react: 'Reactions', r_clap: 'Applause', r_laugh: 'Laugh', r_shock: 'Shock', r_angry: 'Angry', r_luck: 'Good luck', r_money: 'Money gone', sound: 'Sounds',
     install: 'Add to the Home Screen', iosHint: 'To keep the game on your iPhone: Share, then Add to Home Screen.', err_slow_down: 'Too many attempts, wait a few minutes',
     howTo: 'How to play', rules: 'Rules', exit: 'Exit', amount: 'Bet amount', min: 'Minimum', half: '½ pot', pot: 'Pot', gotIt: 'Got it',
@@ -212,6 +228,9 @@ const TEXT = {
   it: {
     tagline: 'massimo o minimo', yourName: 'Il tuo nome', nameHint: 'Come ti chiamano al tavolo', tableCode: 'Codice tavolo', join: 'Entra', ante: 'Posta', stack: 'Fiches a testa',
     create: 'Crea un tavolo', offline: 'Questa pagina è la versione di allenamento. Per giocare con gli amici serve il server del gioco.', solo: 'Allenati contro il computer',
+    statsTitle: 'Classifica', pastTitle: 'Ultime mani', close: 'Chiudi', noHands: 'Qui vedrai la prima mano.', noShow: 'Nessuno ha mostrato le carte', handNo: 'Mano $', rebuys1: '1 ricarica', rebuysN: '$ ricariche', hasLeft: 'ha lasciato il tavolo',
+    tableTitle: 'Gestisci il tavolo', players: 'Giocatori', alone: 'Non c’è ancora nessun altro.', pause: 'Metti in pausa', resume: 'Riprendi il gioco', onBreak: 'Il gioco è in pausa', waitResume: '$ farà riprendere il gioco', change: 'Cambia', anteNext: 'Posta $ dalla prossima mano',
+    remove: 'Togli', sure: 'Lo togli davvero?', err_kicked: 'Chi ospita ti ha tolto dal tavolo', err_paused: 'Il gioco è in pausa',
     react: 'Reazioni', r_clap: 'Applauso', r_laugh: 'Risata', r_shock: 'Sorpresa', r_angry: 'Rabbia', r_luck: 'Buona fortuna', r_money: 'Soldi volati', sound: 'Suoni',
     install: 'Aggiungi alla schermata Home', iosHint: 'Per tenere il gioco sull’iPhone: Condividi, poi Aggiungi alla schermata Home.', err_slow_down: 'Troppi tentativi, aspetta qualche minuto',
     howTo: 'Come si gioca', rules: 'Regole', exit: 'Esci', amount: 'Importo della puntata', min: 'Minimo', half: '½ piatto', pot: 'Piatto', gotIt: 'Ho capito',
@@ -247,7 +266,7 @@ function setLang(l) {
   document.querySelectorAll('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
   document.querySelectorAll('.rulesText').forEach(el => el.innerHTML = '<ul>' + TEXT[l].list.map(x => `<li>${x}</li>`).join('') + '</ul>');
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
-  if (v) render(v);
+  if (v) { render(v); if ($('stats').open) showStats(); }
 }
 document.querySelectorAll('[data-lang]').forEach(el => el.onclick = () => { store.set('lang', el.dataset.lang); setLang(el.dataset.lang); });
 
@@ -285,7 +304,7 @@ function soundsFor(s) {
   if (now.phase === 'end' && was.phase !== 'end') return play(s.result.wins.some(w => w.tags.includes('vegas')) ? 'vegas' : s.result.wins.some(w => w.id === s.me) ? 'win' : 'card');
   if (now.hand !== was.hand || now.shown > was.shown) play('card');
   else if (now.pot > was.pot) play('chips');
-  if (s.options && now.seq !== was.seq) play('turn');
+  if (s.options && !s.paused && now.seq !== was.seq) play('turn');
 }
 const showSound = () => $('sound').setAttribute('aria-pressed', soundOn);
 $('sound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); showSound(); play('pop'); };
@@ -323,6 +342,7 @@ function online(seat) {
   const open = () => {
     es = new EventSource(`api/stream?code=${seat.code}&token=${seat.token}`);
     es.onmessage = e => { if (!closed) render(JSON.parse(e.data)); };
+    es.addEventListener('kicked', () => { if (!closed) { home(); toast(t('err_kicked')); } });
     es.addEventListener('react', e => { if (!closed) popReaction(JSON.parse(e.data)); });
     es.onerror = () => {
       if (closed) return;
@@ -338,6 +358,7 @@ function online(seat) {
   // Free hosts stop a server that gets no requests: keep it awake while someone is at the table.
   const awake = setInterval(() => fetch('api/ping').catch(() => {}), 5 * 60000);
   return {
+    stats: () => post('stats', seat),
     send: (name, extra) => post(name, { ...seat, ...extra }).catch(e => toast(tErr(e))),
     close(leave) { closed = true; clearInterval(awake); clearTimeout(retry); es.close(); store.set('seat', null); if (leave) post('leave', seat).catch(() => {}); }
   };
@@ -356,6 +377,7 @@ function solo(name) {
   const begin = () => { for (const p of g.players) if (p.id !== 'me' && !p.chips) g.rebuy(p.id); g.start(); };
   begin(); sync();
   return {
+    stats: async () => g.stats(),
     send(name, x) { try { name === 'act' ? g.act('me', x.type, x.to) : name === 'start' ? begin() : g.rebuy('me'); } catch (e) { toast(tErr(e)); } sync(); },
     close() { clearTimeout(timer); }
   };
@@ -395,7 +417,8 @@ function render(s) {
   const host = s.players.find(p => p.id === s.host), iHost = s.me === s.host;
   const able = s.players.filter(p => p.connected && p.chips > 0).length, turnP = s.players.find(p => p.id === s.turn);
   let msg = '';
-  if (s.phase === 'lobby') msg = able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`;
+  if (s.paused) msg = `<p class="big">${t('onBreak')}</p>`;
+  else if (s.phase === 'lobby') msg = able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`;
   else if (s.phase === 'reveal') msg = `<p>${t('revealing')}</p>`;
   else if (s.phase === 'bet') msg = s.options ? `<p>${t('yourTurn')}</p>` : `<p>${t('turnOf', esc(turnP.name))}</p>`;
   else if (end) {
@@ -414,8 +437,11 @@ function render(s) {
   setHTML($('info'), `<strong>${esc(me.name)}</strong>${t('chips', num(me.chips))}${me.bet ? t('myBet', num(me.bet)) : ''}` +
     (!me.inHand ? (s.phase === 'lobby' || end ? '' : '<br>' + t('nextHandIn')) : me.folded ? '<br>' + t('youFolded') : mine.length ? `<div><span class="lo">${t('lowIs')} ${low(mine)}</span><span class="hi">${t('highIs')} ${high(mine)}</span></div>` : '<div class="hi">Las Vegas!</div>'));
 
+  drawHost(iHost);
+  if (end && $('stats').open && statsHand !== s.hand) showStats();
+
   /* actions */
-  const o = s.options;
+  const o = s.paused ? null : s.options;
   if (!o || raiseSeq !== s.turnSeq) $('raise').hidden = true;
   drawActs(me, iHost, able, host);
   if (o && lastTurn !== s.turnSeq) { lastTurn = s.turnSeq; try { navigator.vibrate?.(60); } catch {} }
@@ -428,9 +454,10 @@ function render(s) {
   }
 }
 function drawActs(me, iHost, able, host) {
-  const s = v, o = s.options, b = (k, label, c = '', d = '') => `<button data-a="${k}" class="${c}"${d}>${label}</button>`, up = t(s.curBet ? 'raise' : 'bet');
+  const s = v, o = s.paused ? null : s.options, b = (k, label, c = '', d = '') => `<button data-a="${k}" class="${c}"${d}>${label}</button>`, up = t(s.curBet ? 'raise' : 'bet');
   let h = '';
-  if (o && !$('raise').hidden) h = b('back', t('back'), 'line') + b('raise', up, 'gold');
+  if (s.paused) h = iHost ? b('resume', t('resume'), 'gold') : `<span style="margin:auto">${t('waitResume', esc(host.name))}</span>`;
+  else if (o && !$('raise').hidden) h = b('back', t('back'), 'line') + b('raise', up, 'gold');
   else if (o) h = b('fold', t('fold'), 'line') + (o.toCall ? b('call', t('call', num(o.toCall)), 'gold') : b('check', 'Check', 'gold')) + (o.canRaise ? b('open', up) : '');
   else if (s.phase === 'lobby' || s.phase === 'end') {
     if (!me.chips) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
@@ -460,8 +487,54 @@ $('acts').onclick = e => {
   if (!a) return;
   if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; raiseSeq = v.turnSeq; $('raise').hidden = false; setAmount(o.minTo); return redrawActs(); }
   if (a === 'back') { $('raise').hidden = true; return redrawActs(); }
+  if (a === 'resume') return link.send('pause', { on: false });
   if (a === 'start' || a === 'rebuy') return link.send(a);
   link.send('act', { type: a, seq: v.turnSeq, to: a === 'raise' ? $('amount')._v : undefined });
+};
+
+/* ---- Leaderboard and recent hands ---- */
+let statsHand = -1;
+const mini = c => `<div class="mini${red(c)}${c.gone ? ' gone' : ''}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>`;
+async function showStats() {
+  statsHand = v.hand;
+  let d; try { d = await link.stats(); } catch (e) { return toast(tErr(e)); }
+  if (!v) return;
+  const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n));
+  $('scores').innerHTML = d.scores.map(p => {
+    const notes = [p.left ? t('hasLeft') : t('chips', num(p.chips)), p.rebuys && (p.rebuys === 1 ? t('rebuys1') : t('rebuysN', p.rebuys)), p.vegas && 'Las Vegas × ' + p.vegas].filter(Boolean);
+    return `<li><b>${esc(p.name)}</b><b class="${p.net > 0 ? 'up1' : p.net < 0 ? 'down1' : ''}">${sign(p.net)}</b><small>${notes.join(', ')}</small></li>`;
+  }).join('');
+  $('past').innerHTML = d.history.map(h => `<div><small>${t('handNo', h.hand)}, ${t('potIs', num(h.pot)).toLowerCase()}</small>
+    ${h.wins.map(w => `<p>${w.id === v.me ? t('youWin') : t('wins', esc(w.name))} <b>${num(w.amount)}</b> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('')}
+    ${h.board.length ? `<div class="minis">${h.board.map(mini).join('')}</div>` : ''}
+    ${h.hands.length ? h.hands.map(p => `<div class="minis"><span>${esc(p.name)}</span>${p.cards.map(mini).join('')}</div>`).join('') : `<small>${t('noShow')}</small>`}</div>`).join('') || `<p>${t('noHands')}</p>`;
+  if (!$('stats').open) { $('stats').showModal(); $('stats').scrollTop = 0; }
+}
+$('statsBtn').onclick = showStats;
+$('statsOk').onclick = () => $('stats').close();
+
+/* ---- Host controls ---- */
+let sureId = null;
+function drawHost(iHost) {
+  const s = v, on = iHost && !s.solo;
+  $('hostBtn').hidden = !on;
+  if (!on) { $('hostBox').close(); return; }
+  $('pauseBtn').textContent = t(s.paused ? 'resume' : 'pause');
+  $('anteNote').textContent = s.nextAnte ? t('anteNext', num(s.nextAnte)) : t('anteIs', num(s.ante));
+  setHTML($('kicks'), s.players.filter(p => p.id !== s.me).map(p => `<div><span>${esc(p.name)}${p.connected ? '' : ` (${t('offlineP').toLowerCase()})`}</span><button data-id="${esc(p.id)}" class="${p.id === sureId ? '' : 'line'}">${t(p.id === sureId ? 'sure' : 'remove')}</button></div>`).join('') || t('alone'));
+}
+$('hostBtn').onclick = () => {
+  sureId = null; drawHost(true);
+  const now = v.nextAnte || v.ante, all = [...new Set([5, 10, 20, 50, 100, 200, 500, 1000, now])].filter(n => n * 5 <= v.stack).sort((a, b) => a - b);
+  $('newAnte').innerHTML = all.map(n => `<option value="${n}"${n === now ? ' selected' : ''}>${num(n)}</option>`).join('');
+  $('hostBox').showModal();
+};
+$('hostOk').onclick = () => $('hostBox').close();
+$('pauseBtn').onclick = () => { link.send('pause', { on: !v.paused }); $('hostBox').close(); };
+$('anteOk').onclick = () => link.send('ante', { ante: +$('newAnte').value });
+$('kicks').onclick = e => {
+  const id = e.target.closest('button')?.dataset.id; if (!id) return;
+  if (sureId === id) { sureId = null; link.send('kick', { id }); } else { sureId = id; drawHost(true); }
 };
 
 /* ---- Joining and leaving ---- */

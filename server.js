@@ -40,7 +40,7 @@ function hit(kind, ip) {
 class Room {
   constructor(code, ante, stack) {
     this.code = code; this.game = new Game({ ante, stack, randInt: n => crypto.randomInt(n) });
-    this.tokens = new Map(); this.streams = new Map(); this.host = null; this.seenSeq = -1; this.emptySince = Date.now();
+    this.tokens = new Map(); this.streams = new Map(); this.host = null; this.seenSeq = -1; this.paused = false; this.emptySince = Date.now();
   }
   join(name) {
     const id = crypto.randomUUID(), token = crypto.randomBytes(24).toString('hex');
@@ -49,9 +49,10 @@ class Room {
     this.sync();
     return { code: this.code, token };
   }
-  leave(token, id) {
-    this.game.leave(id); this.tokens.delete(token);
-    for (const r of this.streams.get(id) || []) r.end();
+  leave(id, kicked) {
+    this.game.leave(id);
+    for (const [token, x] of this.tokens) if (x === id) this.tokens.delete(token);
+    for (const r of this.streams.get(id) || []) r.end(kicked ? 'event: kicked\ndata: 1\n\n' : undefined);
     this.streams.delete(id);
   }
   // Call after every change: picks the host, schedules the next step and tells everyone.
@@ -59,8 +60,9 @@ class Room {
     const g = this.game, now = Date.now(), here = g.players.filter(p => p.connected && !p.left);
     if (!here.some(p => p.id === this.host)) this.host = (here[0] || g.players[0] || {}).id || null;
     clearTimeout(this.timer);
-    if (g.phase === 'reveal') this.timer = setTimeout(() => this.step(() => g.reveal()), REVEAL_MS);
-    if (g.phase === 'bet') {
+    if (this.paused) this.seenSeq = -1; // a full turn again after the break
+    else if (g.phase === 'reveal') this.timer = setTimeout(() => this.step(() => g.reveal()), REVEAL_MS);
+    if (g.phase === 'bet' && !this.paused) {
       if (g.turnSeq !== this.seenSeq) { this.seenSeq = g.turnSeq; this.turnStart = now; }
       this.deadline = this.turnStart + TURN_MS;
       if (!g.get(g.turn).connected) this.deadline = Math.min(this.deadline, now + AWAY_MS);
@@ -70,8 +72,8 @@ class Room {
   }
   step(fn) { try { fn(); this.sync(); } catch (e) { console.error(e); } }
   message(id) {
-    const g = this.game, left = g.phase === 'bet' ? Math.max(0, this.deadline - Date.now()) : null;
-    return 'data: ' + JSON.stringify({ ...g.view(id), code: this.code, host: this.host, left, turnMs: TURN_MS }) + '\n\n';
+    const g = this.game, left = g.phase === 'bet' && !this.paused ? Math.max(0, this.deadline - Date.now()) : null;
+    return 'data: ' + JSON.stringify({ ...g.view(id), code: this.code, host: this.host, paused: this.paused, left, turnMs: TURN_MS }) + '\n\n';
   }
   connect(id, res) {
     const set = this.streams.get(id);
@@ -104,6 +106,10 @@ function auth(b) {
   const room = rooms.get(String(b.code ?? '').toUpperCase()), id = room?.tokens.get(b.token);
   return id ? { room, id } : fail(404, 'not_seated');
 }
+function authHost(b) {
+  const a = auth(b);
+  return a.room.host === a.id ? a : fail(403, 'host_only');
+}
 
 const api = {
   create(b, ip) {
@@ -133,18 +139,27 @@ const api = {
   check(b) { auth(b); return {}; },
   act(b) {
     const { room, id } = auth(b);
+    if (room.paused) fail(409, 'paused');
     if (b.seq !== room.game.turnSeq) fail(409, 'turn_passed');
     room.game.act(id, b.type, b.to); room.sync(); return {};
   },
   start(b) {
-    const { room, id } = auth(b);
-    if (room.host !== id) fail(403, 'host_only');
+    const { room } = authHost(b);
+    if (room.paused) fail(409, 'paused');
     room.game.start(); room.sync(); return {};
   },
+  pause(b) { const { room } = authHost(b); room.paused = b.on === true; room.sync(); return {}; },
+  ante(b) { const { room } = authHost(b); room.game.setAnte(b.ante); room.sync(); return {}; },
+  kick(b) {
+    const { room, id } = authHost(b);
+    if (b.id === id || !room.streams.has(b.id)) fail(400, 'bad_request');
+    room.leave(b.id, true); room.sync(); return {};
+  },
+  stats(b) { return auth(b).room.game.stats(); },
   rebuy(b) { const { room, id } = auth(b); room.game.rebuy(id); room.sync(); return {}; },
   leave(b) {
     const { room, id } = auth(b);
-    room.leave(b.token, id);
+    room.leave(id);
     if (room.tokens.size) { room.sync(); room.checkEmpty(); } else { clearTimeout(room.timer); rooms.delete(room.code); }
     return {};
   }

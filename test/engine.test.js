@@ -88,6 +88,7 @@ test('3000 random hands: chips are never created or lost', () => {
         else g.act(g.turn, o.toCall ? 'call' : 'check');
       }
       assert.equal(g.players.reduce((s, p) => s + p.chips, 0), sum);
+      assert.ok(g.history.length <= 20);
       assert.ok(g.players.every(p => p.chips >= 0 && Number.isInteger(p.chips)));
     }
   }
@@ -97,4 +98,35 @@ test('the computer always makes valid moves', () => {
     const g = new Game(); for (let i = 0; i < 4; i++) g.add('p' + i, 'P');
     while (g.ready().length > 1 && g.hand < 6) { g.start(); while (g.running) { if (g.phase === 'reveal') g.reveal(); else { const m = botMove(g.view(g.turn)); g.act(g.turn, m.type, m.to); } } }
   }
+});
+test('scores are net of rebuys, add up to zero and keep those who left', () => {
+  const ri = n => Math.floor(Math.random() * n);
+  for (let t = 0; t < 100; t++) {
+    const g = new Game(); for (let i = 0; i < 5; i++) g.add('p' + i, 'P');
+    for (let h = 0; h < 8 && g.ready().length > 1; h++) {
+      g.start();
+      while (g.running) {
+        if (g.phase === 'reveal') { g.reveal(); continue; }
+        if (ri(80) === 0) { g.leave(g.turn); continue; }
+        const o = g.options(g.turn);
+        if (ri(4) === 0 && o.canRaise) g.act(g.turn, 'raise', o.maxTo); else g.act(g.turn, o.toCall ? 'call' : 'check');
+      }
+      assert.equal(g.stats().scores.reduce((s, p) => s + p.net, 0), 0);
+      for (const p of g.players) if (!p.left && !p.chips) g.rebuy(p.id);
+    }
+  }
+});
+test('history shows only hands that were shown', () => {
+  const g = table([[2, 3, 4], [5, 6, 7], [9, 9, 1]], [8, 8, 8, 10, 10]), f = g.turn;
+  g.act(f, 'fold'); checks(g);
+  assert.ok(!g.stats().history[0].hands.some(h => h.id === f)); assert.equal(g.stats().history[0].hands.length, 2);
+  g.start(); g.act(g.turn, 'fold'); g.act(g.turn, 'fold');
+  assert.deepEqual([g.stats().history[0].hands, g.stats().history[0].board], [[], []]);
+});
+test('Las Vegas is counted; a new ante waits for the next hand', () => {
+  const g = table([[7, 7, 7], [13, 12, 11]], [7, 8, 9, 9, 9]);
+  g.setAnte(50); assert.equal(g.ante, 10); checks(g);
+  assert.equal(g.stats().scores[0].vegas, 1);
+  g.start(); assert.equal(g.pot, 100);
+  for (const n of [0, -5, 1.5, 201, '20', NaN]) assert.throws(() => g.setAnte(n));
 });
