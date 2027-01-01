@@ -211,7 +211,7 @@ test('random rules: hands always end, chips and cards add up', () => {
 });
 test('the computer plays every preset', () => {
   for (const name in PRESETS) for (let t = 0; t < 3; t++) {
-    const g = make({ ...PRESETS[name], rebuy: false, faces: t === 1 }, 4);
-    while (!g.champion && g.hand < 5) { g.start(); while (g.running) { if (g.phase === 'reveal') g.reveal(); else if (g.phase === 'pass') { const p = g.live.find(p => !p.give); g.give(p.id, botPass(g.view(p.id))); } else { const m = botMove(g.view(g.turn)); g.act(g.turn, m.type, m.to); } } }
+    const g = make({ ...PRESETS[name], rebuy: false, faces: t === 1 }, 4), level = t === 2 ? 'easy' : 'normal';
+    while (!g.champion && g.hand < 5) { g.start(); while (g.running) { if (g.phase === 'reveal') g.reveal(); else if (g.phase === 'pass') { const p = g.live.find(p => !p.give); g.give(p.id, botPass(g.view(p.id))); } else { const m = botMove(g.view(g.turn), level); g.act(g.turn, m.type, m.to); } } }
   }
 });

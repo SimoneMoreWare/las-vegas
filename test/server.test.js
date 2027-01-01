@@ -2,7 +2,7 @@ const test = require('node:test'), assert = require('node:assert'), { spawn } = 
 const PORT = 3911, URL_ = `http://127.0.0.1:${PORT}`;
 let child;
 test.before(async () => {
-  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5 }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok, no) => { child.stdout.once('data', ok); child.once('exit', no); });
 });
 test.after(() => child.kill());
@@ -66,4 +66,33 @@ test('only the host can pause, change the ante and remove players', async () => 
   assert.match(b.text, /event: kicked/); assert.ok(b.ended); assert.equal((await post('check', bob)).status, 404);
   assert.equal(last(a).phase, 'end'); assert.equal((await post('stats', host)).scores.length, 2);
   a.stop.abort();
+});
+test('one person can play a whole tournament with computer players, and stays the host', async () => {
+  const host = await post('create', { ...table, ante: 100, rules: { rebuy: false, pass: true, hand: 4 } }, '8.8.8.8'), bob = await post('join', { name: 'Bob', code: host.code }, '8.8.8.9');
+  assert.equal((await post('bot', { ...bob, level: 'easy' })).status, 403);
+  assert.equal((await post('bot', { ...host, level: 'genius' })).status, 400);
+  for (const level of ['easy', 'normal']) assert.equal((await post('bot', { ...host, level })).status, 200);
+  await post('leave', bob);
+  const stop = new AbortController(), res = await fetch(`${URL_}/api/stream?code=${host.code}&token=${host.token}`, { signal: stop.signal });
+  let buf = '', v, me, acted = '', hands = 0; const until = Date.now() + 20000;
+  for await (const c of res.body) {
+    buf += Buffer.from(c); const parts = buf.split('\n\n'); buf = parts.pop();
+    for (const p of parts) if (p.startsWith('data: ')) v = JSON.parse(p.slice(6));
+    if (!v) continue;
+    me = v.players.find(p => p.id === v.me); assert.equal(v.host, v.me);
+    assert.ok(v.players.every(p => p === me || v.phase === 'end' || p.cards.every(c => c === null || c.gone)));
+    if (v.champion || Date.now() > until) break;
+    if (v.phase === 'lobby' || v.phase === 'end') { if (acted !== 'h' + v.hand) { acted = 'h' + v.hand; hands++; await post('start', host); } }
+    else if (v.passing && acted !== 'p' + v.turnSeq) { acted = 'p' + v.turnSeq; await post('act', { ...host, type: 'pass', pick: [0, 1], seq: v.turnSeq }); }
+    else if (v.options && acted !== 'a' + v.turnSeq) { acted = 'a' + v.turnSeq; const o = v.options; await post('act', { ...host, seq: v.turnSeq, ...(o.canRaise ? { type: 'raise', to: o.maxTo } : { type: o.toCall ? 'call' : 'check' }) }); }
+  }
+  stop.abort(); assert.ok(v.champion, 'no champion after ' + hands + ' hands');
+});
+test('computer players can be removed and get new chips when rebuys are allowed', async () => {
+  const host = await post('create', { ...table, rules: { rebuy: true } }, '9.9.9.9'); await post('bot', { ...host, level: 'normal' });
+  const bot = (await post('stats', host)).scores.find(p => p.name !== 'Ann');
+  assert.equal((await post('kick', { ...host, id: bot.id })).status, 200); assert.equal((await post('stats', host)).scores.length, 1);
+  for (let i = 0; i < 9; i++) await post('bot', { ...host, level: 'easy' });
+  assert.equal((await post('bot', { ...host, level: 'easy' })).error, 'table_full');
+  assert.equal(new Set((await post('stats', host)).scores.map(p => p.name)).size, 10);
 });

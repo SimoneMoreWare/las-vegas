@@ -12,7 +12,7 @@ Chips stay pretend in everything below. Each section is in priority order.
 - [x] Evening leaderboard: won or lost net of rebuys, number of Las Vegas
 - [x] History of recent hands
 - [x] Quick reactions and sounds, with an off switch
-- [ ] Add computer players to an online table when few people are around
+- [x] Add computer players to an online table when few people are around
 - [x] Tournament mode: rising ante, no rebuys, last one standing wins
 - [ ] Spectator mode
 - [x] Install to the Home Screen (manifest and icon)

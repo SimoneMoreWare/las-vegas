@@ -26,6 +26,9 @@
       && ['none', 'pot', 'fixed'].includes(r.limit) && ['faces', 'pass', 'unpaired', 'twoWinners', 'rebuy'].every(k => typeof r[k] === 'boolean');
     return ok ? r : err('bad_rules');
   }
+  const LEVELS = ['easy', 'normal'];
+  const BOT_NAMES = ['Carmela', 'Totò', 'Nonna Pina', 'Don Gennaro', 'Zia Rosa', 'Peppino', 'Assunta', 'Ciccio', 'Donna Sofia'];
+
   // Leaves a few spare cards, which the unpaired board may need.
   const seats = r => Math.min(MAX_PLAYERS, Math.floor((52 - r.board - (r.unpaired ? 2 : 0)) / r.hand));
   const same = (a, b, rules) => a.r === b.r || (rules.faces && a.r > 10 && b.r > 10);
@@ -66,12 +69,18 @@
     get live() { return this.players.filter(p => p.inHand && !p.folded); }
     get pot() { return this.players.reduce((t, p) => t + p.total, 0); }
 
-    add(id, name) {
+    // Computer players have a level in `bot`; whoever runs the game makes their moves.
+    addBot(id, level) {
+      if (!LEVELS.includes(level)) err('bad_request');
+      const taken = new Set(this.players.map(p => p.name));
+      return this.add(id, BOT_NAMES.find(n => !taken.has(n)) || 'PC', level);
+    }
+    add(id, name, bot = null) {
       this.players = this.players.filter(p => !p.left || (this.running && p.total));
       if (this.players.length >= seats(this.rules)) err('table_full');
       // Late arrivals are welcome until someone has been knocked out.
       if (this.someoneOut && !this.champion) err('tournament_running');
-      const p = { id, name, chips: this.stack, rebuys: 0, hands: 0, vegas: 0, titles: 0, connected: true, left: false,
+      const p = { id, name, bot, chips: this.stack, rebuys: 0, hands: 0, vegas: 0, titles: 0, connected: true, left: false,
         cards: [], inHand: false, folded: false, bet: 0, total: 0, acted: false, last: '' };
       this.players.push(p);
       return p;
@@ -315,7 +324,7 @@
         turn: this.turn, turnSeq: this.turnSeq, curBet: this.curBet, options: this.options(me), result: this.result,
         board: this.board.map((c, i) => i < this.shown ? c : null),
         players: this.players.filter(p => !p.left || (this.running && p.inHand)).map(p => ({
-          id: p.id, name: p.name, chips: p.chips, rebuys: p.rebuys, connected: p.connected,
+          id: p.id, name: p.name, bot: p.bot, chips: p.chips, rebuys: p.rebuys, connected: p.connected,
           inHand: p.inHand, folded: p.folded, bet: p.bet, last: p.last,
           cards: p.cards.map(c => p.id === me ? c : c.gone || (open && !p.folded) ? { r: c.r, s: c.s, gone: c.gone } : null),
           chose: this.phase === 'pass' && !!p.give
@@ -325,7 +334,7 @@
   }
 
   // Practice opponent: it only uses the view a real player would get.
-  function botMove(v, rand = Math.random) {
+  function botMove(v, level = 'normal', rand = Math.random) {
     const o = v.options, me = v.players.find(p => p.id === v.me);
     const key = c => c.r * 4 + c.s, up = v.board.filter(Boolean), { rules } = v;
     const seen = new Set([...up, ...v.players.flatMap(p => p.cards.filter(Boolean))].map(key));
@@ -347,14 +356,17 @@
       share += w.vegas ? part(w.vegas) : (part(w.max) + part(w.min)) / 2;
     }
     share /= N;
-    const fair = 1 / (foes.length + 1), mood = rand();
+    const fair = 1 / (foes.length + 1), easy = level === 'easy';
+    // An easy opponent misjudges its hand, seldom raises and calls too much.
+    if (easy) share += (rand() - .5) * fair * 1.2;
+    const mood = rand() * (easy ? 2.5 : 1);
     const wantsRaise = o.canRaise && ((share > fair * 1.3 && mood < .45) || mood < .05) && v.curBet < v.pot;
     if (wantsRaise) {
       const to = v.curBet + Math.round(v.pot * (.3 + rand() * .4) / v.ante) * v.ante;
       return { type: 'raise', to: Math.max(o.minTo, Math.min(o.maxTo, to)) };
     }
     if (!o.toCall) return { type: 'check' };
-    return { type: share * (v.pot + o.toCall) > o.toCall * 1.05 ? 'call' : 'fold' };
+    return { type: share * (v.pot + o.toCall) > o.toCall * (easy ? .6 : 1.05) ? 'call' : 'fold' };
   }
 
   // Keeps the three cards furthest from an average hand, and pairs when it can.
@@ -369,5 +381,5 @@
     return best;
   }
 
-  return { Game, botPass, RULES, PRESETS, checkRules, seats, botMove, winners, low, high, deck, MAX_PLAYERS };
+  return { Game, botPass, RULES, PRESETS, LEVELS, BOT_NAMES, checkRules, seats, botMove, winners, low, high, deck, MAX_PLAYERS };
 });

@@ -1,10 +1,10 @@
 // Las Vegas server, no dependencies. Moves come in by POST, state goes out by Server-Sent Events.
 // Errors are codes; the page translates them.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const { Game, checkRules } = require('./public/engine.js');
+const { Game, checkRules, botMove, botPass } = require('./public/engine.js');
 
 const PORT = process.env.PORT || 3000;
-const TURN_MS = +process.env.TURN_MS || 45000, AWAY_MS = +process.env.AWAY_MS || 12000, REVEAL_MS = +process.env.REVEAL_MS || 1300;
+const TURN_MS = +process.env.TURN_MS || 45000, AWAY_MS = +process.env.AWAY_MS || 12000, REVEAL_MS = +process.env.REVEAL_MS || 1300, BOT_MS = +process.env.BOT_MS || 1200;
 const EMPTY_ROOM_MS = 30 * 60000, MAX_ROOMS = 500;
 // Per address. Friends often share one Wi-Fi address, so only wrong codes are counted tightly.
 const WINDOW_MS = 10 * 60000, LIMITS = { create: 20, join: 100, wrong: 20 };
@@ -57,8 +57,9 @@ class Room {
   }
   // Call after every change: picks the host, schedules the next step and tells everyone.
   sync() {
-    const g = this.game, now = Date.now(), here = g.players.filter(p => p.connected && !p.left);
-    if (!here.some(p => p.id === this.host)) this.host = (here[0] || g.players[0] || {}).id || null;
+    const g = this.game, now = Date.now(), people = g.players.filter(p => !p.bot && !p.left), here = people.filter(p => p.connected);
+    for (const p of g.players) if (g.phase === 'pass' && p.bot && p.inHand && !p.folded && !p.give) g.give(p.id, botPass(g.view(p.id)));
+    if (!here.some(p => p.id === this.host)) this.host = (here[0] || people[0] || {}).id || null;
     clearTimeout(this.timer);
     if (this.paused) this.seenSeq = -1; // a full turn again after the break
     else if (g.phase === 'reveal') this.timer = setTimeout(() => this.step(() => g.reveal()), REVEAL_MS);
@@ -67,7 +68,9 @@ class Room {
       this.deadline = this.turnStart + TURN_MS;
       const wanted = g.phase === 'bet' ? [g.get(g.turn)] : g.live.filter(p => !p.give);
       if (!wanted.some(p => p.connected)) this.deadline = Math.min(this.deadline, now + AWAY_MS);
-      this.timer = setTimeout(() => this.step(() => g.timeout()), Math.max(0, this.deadline - now));
+      const bot = g.phase === 'bet' && g.get(g.turn).bot;
+      if (bot) this.timer = setTimeout(() => this.step(() => { const m = botMove(g.view(g.turn), bot); g.act(g.turn, m.type, m.to); }), Math.max(0, this.turnStart + BOT_MS - now));
+      else this.timer = setTimeout(() => this.step(() => g.timeout()), Math.max(0, this.deadline - now));
     }
     for (const [id, set] of this.streams) if (set.size) { const m = this.message(id); for (const r of set) r.write(m); }
   }
@@ -151,13 +154,16 @@ const api = {
   start(b) {
     const { room } = authHost(b);
     if (room.paused) fail(409, 'paused');
-    room.game.start(); room.sync(); return {};
+    const g = room.game;
+    if (g.rules.rebuy && !g.running) for (const p of g.players) if (p.bot && !p.chips) g.rebuy(p.id);
+    g.start(); room.sync(); return {};
   },
+  bot(b) { const { room } = authHost(b); room.game.addBot(crypto.randomUUID(), b.level); room.sync(); return {}; },
   pause(b) { const { room } = authHost(b); room.paused = b.on === true; room.sync(); return {}; },
   ante(b) { const { room } = authHost(b); room.game.setAnte(b.ante); room.sync(); return {}; },
   kick(b) {
     const { room, id } = authHost(b);
-    if (b.id === id || !room.streams.has(b.id)) fail(400, 'bad_request');
+    if (b.id === id || !room.game.players.some(p => p.id === b.id && !p.left)) fail(400, 'bad_request');
     room.leave(b.id, true); room.sync(); return {};
   },
   stats(b) { return auth(b).room.game.stats(); },

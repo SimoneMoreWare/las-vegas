@@ -42,6 +42,8 @@ Chosen when creating a table, or when practising. Every option can also be set o
 Other options: any face card discards any other, high and low to different players, bet limits (pot, or one
 ante at a time), and what happens without chips: out (last one left wins, with an optional rising ante) or rebuy.
 
+The host can add computer players (easy or normal) at any time from the table controls.
+
 ## Code
 
 - `public/engine.js`: rules and practice opponent, shared by server and browser
