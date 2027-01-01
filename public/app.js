@@ -197,18 +197,15 @@ const colorOf = name => COLORS[[...String(name)].reduce((n, c) => (n * 31 + c.co
 const ava = name => `<div class="ava" style="--c:${colorOf(name)}"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" pathLength="1" stroke-dasharray="1"/></svg>${esc([...String(name)][0].toUpperCase())}</div>`;
 const PC = '<i class="pc">PC</i>';
 
-/* ---- Motion: answers what just happened, never decoration, off when the device asks for less ---- */
-// The player's own choice wins over the device setting.
-const lessMotion = matchMedia('(prefers-reduced-motion:reduce)');
-const still = () => !(store.get('motion') ?? !lessMotion.matches), calm = () => still() || document.hidden;
+/* ---- Motion: answers what just happened, never decoration, with a switch in the menu ---- */
+// On for everyone, whatever the device says: the switch is in the menu.
+const still = () => store.get('motion') === false, calm = () => still() || document.hidden;
 function showMotion() {
   document.documentElement.classList.toggle('calm', still());
-  for (const id of ['motion', 'motionHome']) $(id).setAttribute('aria-pressed', !still());
-  $('motionText').textContent = $('motionHome').textContent = t(still() ? 'motionOff' : 'motionOn');
-  $('motionHome').hidden = !lessMotion.matches; // only where the device turns motion off, so nobody wonders why
+  $('motion').setAttribute('aria-pressed', !still());
+  $('motionText').textContent = t(still() ? 'motionOff' : 'motionOn');
 }
-$('motion').onclick = $('motionHome').onclick = () => { store.set('motion', still()); showMotion(); };
-lessMotion.addEventListener?.('change', showMotion);
+$('motion').onclick = () => { store.set('motion', still()); showMotion(); };
 const middle = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const seatOf = id => id === v?.me ? $('seat').querySelector('.ava') : document.querySelector(`[data-pid="${CSS.escape(id)}"] .ava`);
 function floating(cls, text, [x, y], frames, opts) {

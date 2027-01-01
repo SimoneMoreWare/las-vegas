@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3
+
+- Animations start on for everyone; the menu turns them off
+
 ## 0.6.2
 
 - Animations can be turned on or off in the menu; without a choice they follow the device setting
