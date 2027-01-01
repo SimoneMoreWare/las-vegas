@@ -7,26 +7,13 @@ Chips stay pretend in everything below. Each section is in priority order.
 - [ ] Try a whole evening on the chosen host with 5 or more players
 - [x] Rate-limit table creation and joining per IP address (codes are only 4 letters)
 
-## Variants (chosen by whoever creates the table)
-- [ ] Four cards each instead of three
-- [ ] Number of cards in the middle
-- [ ] No betting before the first card (5 rounds instead of 6)
-- [ ] Any face card removes any face card, which makes Las Vegas far more frequent
-- [ ] High and low must go to two different players
-- [ ] Bet limits: fixed, pot or none (none today)
-- [ ] "Pass the Pips": pass a card to each neighbour before betting
-- [ ] Show the table's rules before joining, and adapt the instructions to the variant
-
-`HAND` and `BOARD` are constants in `public/engine.js`; move them into the `Game` options together with
-the discard rule. More cards each lowers the maximum number of players (52 cards).
-
 ## At the table
 - [x] Host can remove a player, pause, and change the ante between hands
 - [x] Evening leaderboard: won or lost net of rebuys, number of Las Vegas
 - [x] History of recent hands
 - [x] Quick reactions and sounds, with an off switch
 - [ ] Add computer players to an online table when few people are around
-- [ ] Tournament mode: rising ante, no rebuys, last one standing wins
+- [x] Tournament mode: rising ante, no rebuys, last one standing wins
 - [ ] Spectator mode
 - [x] Install to the Home Screen (manifest and icon)
 - [ ] More languages

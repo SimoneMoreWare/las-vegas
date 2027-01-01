@@ -4,8 +4,31 @@
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.LasVegas = make();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const HAND = 3, BOARD = 5, MAX_PLAYERS = 10, KEEP_HANDS = 20, KEEP_PAST = 30;
+  const MAX_PLAYERS = 10, MAX_RAISES = 4, KEEP_HANDS = 20, KEEP_PAST = 30;
   const err = m => { throw Object.assign(new Error(m), { user: true }); };
+
+  // hand: cards each; board: cards in the middle; open: how many of those start face up
+  // faces: any face card discards any other; pass: one card to each neighbour before betting
+  // unpaired: no repeated rank in the middle; twoWinners: high and low go to different players
+  // limit: none, pot or fixed; rebuy: false means out when the chips run out; grow: the ante doubles every N hands
+  const RULES = { hand: 3, board: 5, open: 0, faces: false, pass: false, unpaired: false, twoWinners: false, limit: 'none', rebuy: true, grow: 0 };
+  const PRESETS = {
+    classic: {},
+    light: { board: 4, open: 2 },
+    four: { hand: 4 },
+    pips: { hand: 5, pass: true, unpaired: true }
+  };
+  function checkRules(x) {
+    const r = { ...RULES };
+    for (const k in RULES) if (x && Object.hasOwn(x, k)) r[k] = x[k];
+    const int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
+    const ok = int(r.hand, 3, 5) && int(r.board, 3, 6) && int(r.open, 0, 3) && r.open < r.board && int(r.grow, 0, 50)
+      && ['none', 'pot', 'fixed'].includes(r.limit) && ['faces', 'pass', 'unpaired', 'twoWinners', 'rebuy'].every(k => typeof r[k] === 'boolean');
+    return ok ? r : err('bad_rules');
+  }
+  // Leaves a few spare cards, which the unpaired board may need.
+  const seats = r => Math.min(MAX_PLAYERS, Math.floor((52 - r.board - (r.unpaired ? 2 : 0)) / r.hand));
+  const same = (a, b, rules) => a.r === b.r || (rules.faces && a.r > 10 && b.r > 10);
 
   // Card: {r: 1..13, s: 0..3}
   const deck = () => Array.from({ length: 52 }, (_, i) => ({ r: i % 13 + 1, s: Math.floor(i / 13) }));
@@ -17,30 +40,38 @@
   const high = h => h.reduce((t, c) => t + (c.r === 1 ? 11 : Math.min(c.r, 10)), 0); // ace = 11
 
   // Hands (remaining cards only) -> who wins what. Indexes refer to `hands`.
-  function winners(hands) {
+  function winners(hands, rules = RULES) {
     const idx = hands.map((_, i) => i);
     const vegas = idx.filter(i => !hands[i].length);
     if (vegas.length) return { vegas };
     const H = Math.max(...hands.map(high)), L = Math.min(...hands.map(low));
-    return { max: idx.filter(i => high(hands[i]) === H), min: idx.filter(i => low(hands[i]) === L) };
+    const max = idx.filter(i => high(hands[i]) === H);
+    if (rules.twoWinners && max.length < hands.length) {
+      const rest = idx.filter(i => !max.includes(i)), M = Math.min(...rest.map(i => low(hands[i])));
+      return { max, min: rest.filter(i => low(hands[i]) === M) };
+    }
+    return { max, min: idx.filter(i => low(hands[i]) === L) };
   }
   const split = (amount, n) => Array.from({ length: n }, (_, i) => Math.floor(amount / n) + (i < amount % n ? 1 : 0));
 
   class Game {
-    constructor({ ante = 10, stack = 1000, randInt = n => Math.floor(Math.random() * n) } = {}) {
+    constructor({ ante = 10, stack = 1000, rules, randInt = n => Math.floor(Math.random() * n) } = {}) {
       Object.assign(this, { ante, stack, randInt, players: [], phase: 'lobby', hand: 0, board: [], shown: 0,
         turn: null, turnSeq: 0, curBet: 0, minRaise: ante, dealer: null, result: null,
-        nextAnte: null, history: [], past: [] });
+        nextAnte: null, history: [], past: [],
+        rules: checkRules(rules), baseAnte: ante, from: 0, someoneOut: false, champion: null, raises: 0 });
     }
     get(id) { return this.players.find(p => p.id === id); }
-    get running() { return this.phase === 'bet' || this.phase === 'reveal'; }
+    get running() { return ['pass', 'bet', 'reveal'].includes(this.phase); }
     get live() { return this.players.filter(p => p.inHand && !p.folded); }
     get pot() { return this.players.reduce((t, p) => t + p.total, 0); }
 
     add(id, name) {
       this.players = this.players.filter(p => !p.left || (this.running && p.total));
-      if (this.players.length >= MAX_PLAYERS) err('table_full');
-      const p = { id, name, chips: this.stack, rebuys: 0, hands: 0, vegas: 0, connected: true, left: false,
+      if (this.players.length >= seats(this.rules)) err('table_full');
+      // Late arrivals are welcome until someone has been knocked out.
+      if (this.someoneOut && !this.champion) err('tournament_running');
+      const p = { id, name, chips: this.stack, rebuys: 0, hands: 0, vegas: 0, titles: 0, connected: true, left: false,
         cards: [], inHand: false, folded: false, bet: 0, total: 0, acted: false, last: '' };
       this.players.push(p);
       return p;
@@ -51,22 +82,38 @@
       p.left = true; p.connected = false;
       if (this.running && p.inHand) { if (!p.folded) this.fold(p); }
       else if (!this.running || !p.total) this.players = this.players.filter(x => x !== p);
+      this.crown();
       if (p.hands) this.past = [...this.past, { ...this.score(p), chips: 0, left: true }].slice(-KEEP_PAST);
     }
     rebuy(id) {
       const p = this.get(id);
+      if (!this.rules.rebuy) err('no_rebuy');
       if (!p || p.chips > 0 || (this.running && p.inHand)) err('cannot_rebuy');
       p.chips = this.stack; p.rebuys++;
+    }
+    // Without rebuys, the last player with chips wins.
+    crown() {
+      if (this.rules.rebuy || this.running || this.champion || this.hand === this.from) return;
+      const alive = this.players.filter(p => !p.left && p.chips > 0);
+      if (this.players.some(p => !p.chips)) this.someoneOut = true;
+      if (alive.length === 1) { alive[0].titles++; this.champion = { id: alive[0].id, name: alive[0].name }; }
+    }
+    restart() {
+      if (!this.champion) err('bad_move');
+      for (const p of this.players) Object.assign(p, { chips: this.stack, rebuys: 0, hands: 0, vegas: 0, cards: [], inHand: false, folded: false, total: 0, last: '' });
+      this.past = []; this.history = []; this.champion = null; this.someoneOut = false; this.from = this.hand;
+      this.ante = this.baseAnte; this.nextAnte = null; this.board = []; this.shown = 0; this.result = null; this.phase = 'lobby'; this.turnSeq++;
     }
     // Mid-hand the new ante waits for the next deal.
     setAnte(n) {
       if (!Number.isInteger(n) || n < 1 || n * 5 > this.stack) err('bad_stakes');
+      this.baseAnte = n;
       if (this.running) this.nextAnte = n; else { this.ante = n; this.nextAnte = null; }
     }
     // Net of rebuys: chips bet in a running hand are not lost yet.
     score(p) {
       const chips = p.chips + (this.running && !p.left ? p.total : 0);
-      return { id: p.id, name: p.name, chips, net: chips - this.stack * (1 + p.rebuys), rebuys: p.rebuys, vegas: p.vegas, hands: p.hands, left: false };
+      return { id: p.id, name: p.name, chips, net: chips - this.stack * (1 + p.rebuys), rebuys: p.rebuys, vegas: p.vegas, titles: p.titles, hands: p.hands, left: false };
     }
     // Everything here has already been shown to the whole table.
     stats() {
@@ -77,6 +124,7 @@
 
     start() {
       if (this.running) err('hand_running');
+      if (this.champion) err('bad_move');
       if (this.ready().length < 2) err('need_two');
       // The deal moves clockwise, even if the previous dealer has left.
       const order = this.after(this.dealer);
@@ -84,19 +132,58 @@
       const inHand = this.ready();
       this.dealer = order.find(p => inHand.includes(p)).id;
       if (this.nextAnte) { this.ante = this.nextAnte; this.nextAnte = null; }
+      const played = this.hand - this.from, { rules } = this;
+      if (rules.grow && played && played % rules.grow === 0) this.ante = Math.min(this.ante * 2, this.stack);
       const d = shuffle(deck(), this.randInt);
       for (const p of this.players) {
         const on = inHand.includes(p);
         Object.assign(p, { inHand: on, folded: false, bet: 0, total: 0, acted: false, last: '', cards: [] });
         if (on) {
-          p.cards = d.splice(0, HAND).map(c => ({ ...c, gone: false }));
+          p.cards = d.splice(0, rules.hand).map(c => ({ ...c, gone: false }));
           const a = Math.min(this.ante, p.chips);
           p.chips -= a; p.total = a; p.hands++;
         }
       }
-      this.board = d.splice(0, BOARD);
+      this.board = [];
+      while (this.board.length < rules.board) {
+        const c = d.pop();
+        if (!rules.unpaired || !this.board.some(x => x.r === c.r)) this.board.push(c);
+      }
       this.shown = 0; this.result = null; this.hand++;
+      if (!rules.pass) return this.openBoard();
+      for (const p of this.players) p.give = null;
+      this.phase = 'pass'; this.turn = null; this.turnSeq++;
+    }
+
+    /* Passing: everyone picks two cards at once, [for the next player, for the previous one]. */
+    neighbours(id) { const o = this.after(id).filter(p => this.live.includes(p) && p.id !== id); return { next: o[0]?.id, prev: o[o.length - 1]?.id }; }
+    give(id, pick) {
+      const p = this.get(id);
+      if (this.phase !== 'pass' || !p?.inHand || p.folded || p.give) err('bad_move');
+      if (!Array.isArray(pick) || pick.length !== 2 || pick[0] === pick[1] || !pick.every(i => Number.isInteger(i) && p.cards[i])) err('bad_move');
+      p.give = pick;
+      this.swap();
+    }
+    swap() {
+      const live = this.live, n = live.length;
+      if (live.some(p => !p.give)) return;
+      const out = live.map(p => p.give.map(i => p.cards[i]));
+      live.forEach((p, i) => {
+        const from = [(i - 1 + n) % n, (i + 1) % n];
+        p.cards = [...p.cards.filter((_, k) => !p.give.includes(k)), { ...out[from[0]][0], from: live[from[0]].name }, { ...out[from[1]][1], from: live[from[1]].name }];
+      });
+      this.openBoard();
+    }
+
+    // Cards that start face up already discard matching ones.
+    openBoard() {
+      while (this.shown < this.rules.open) this.flip();
+      if (this.live.some(p => p.cards.every(h => h.gone))) return this.settle();
       this.round();
+    }
+    flip() {
+      const c = this.board[this.shown++];
+      for (const p of this.live) for (const h of p.cards) if (same(h, c, this.rules)) h.gone = true;
     }
 
     // Players in seat order, starting after `id`.
@@ -107,7 +194,7 @@
     canAct(p) { return p.inHand && !p.folded && p.chips > 0; }
 
     round() {
-      this.curBet = 0; this.minRaise = this.ante;
+      this.curBet = 0; this.raises = 0; this.minRaise = this.ante;
       for (const p of this.players) { p.bet = 0; p.acted = false; if (p.inHand && !p.folded) p.last = p.chips ? '' : 'allin'; }
       if (this.players.filter(p => this.canAct(p)).length < 2) return this.close();
       this.phase = 'bet';
@@ -120,14 +207,17 @@
     }
     close() {
       this.turn = null; this.turnSeq++;
-      if (this.shown < BOARD) this.phase = 'reveal'; else this.settle();
+      if (this.shown < this.board.length) this.phase = 'reveal'; else this.settle();
     }
 
     options(id) {
       if (this.phase !== 'bet' || this.turn !== id) return null;
       const p = this.get(id), all = p.bet + p.chips;
-      return { toCall: Math.min(this.curBet - p.bet, p.chips), canRaise: all > this.curBet,
-        minTo: Math.min(this.curBet + this.minRaise, all), maxTo: all };
+      const owed = this.curBet - p.bet, { limit } = this.rules;
+      let minTo = Math.min(this.curBet + this.minRaise, all), maxTo = all;
+      if (limit === 'pot') maxTo = Math.max(minTo, Math.min(all, this.curBet + this.pot + owed));
+      if (limit === 'fixed') minTo = maxTo = Math.min(this.curBet + this.ante, all);
+      return { toCall: Math.min(owed, p.chips), canRaise: all > this.curBet && (limit !== 'fixed' || this.raises < MAX_RAISES), minTo, maxTo, all };
     }
     pay(p, to) { const d = to - p.bet; p.chips -= d; p.bet = to; p.total += d; }
 
@@ -147,7 +237,7 @@
         const was = this.curBet;
         this.pay(p, to);
         this.minRaise = Math.max(this.minRaise, to - was);
-        this.curBet = to;
+        this.curBet = to; this.raises++;
         for (const q of this.players) if (q !== p) q.acted = false;
         p.last = p.chips ? (was ? 'raise' : 'bet') : 'allin';
       } else err('bad_move');
@@ -157,10 +247,12 @@
     fold(p) {
       p.folded = true; p.last = 'fold';
       if (this.live.length === 1) return this.settle();
-      if (this.turn === p.id) this.next(p.id);
+      if (this.phase === 'pass') this.swap();
+      else if (this.turn === p.id) this.next(p.id);
     }
     // Out of time: check if free, otherwise fold.
     timeout() {
+      if (this.phase === 'pass') { for (const p of this.live) if (this.phase === 'pass' && !p.give) this.give(p.id, [0, 1]); return; }
       const o = this.options(this.turn);
       if (o) this.act(this.turn, o.toCall ? 'fold' : 'check');
     }
@@ -168,8 +260,7 @@
     // Turns the next card over and discards matching ranks.
     reveal() {
       if (this.phase !== 'reveal') return;
-      const c = this.board[this.shown++];
-      for (const p of this.live) for (const h of p.cards) if (h.r === c.r) h.gone = true;
+      this.flip();
       if (this.live.some(p => p.cards.every(h => h.gone))) return this.settle();
       this.round();
     }
@@ -195,7 +286,7 @@
           prev = lv;
           const el = this.after(this.dealer).filter(p => live.includes(p) && p.total >= lv);
           if (el.length === 1) return give([el[0].id], amount);
-          const w = winners(el.map(p => p.cards.filter(c => !c.gone))), ids = a => a.map(i => el[i].id);
+          const w = winners(el.map(p => p.cards.filter(c => !c.gone)), this.rules), ids = a => a.map(i => el[i].id);
           if (w.vegas) give(ids(w.vegas), amount, 'vegas');
           else { give(ids(w.max), Math.ceil(amount / 2), 'max'); give(ids(w.min), Math.floor(amount / 2), 'min'); }
         });
@@ -206,16 +297,19 @@
       for (const p of live) if (p.cards.every(c => c.gone)) p.vegas++;
       this.history = [...this.history, {
         hand: this.hand, pot, board: this.board.slice(0, this.shown), wins: this.result.wins,
-        hands: live.length > 1 ? live.map(p => ({ id: p.id, name: p.name, cards: p.cards.map(c => ({ ...c })) })) : []
+        hands: live.length > 1 ? live.map(p => ({ id: p.id, name: p.name, cards: p.cards.map(c => ({ r: c.r, s: c.s, gone: c.gone })) })) : []
       }].slice(-KEEP_HANDS);
       for (const p of this.players) p.bet = 0;
       this.turn = null; this.turnSeq++; this.phase = 'end';
+      this.crown();
     }
 
     // What `me` is allowed to see: other players' hidden cards and face-down board cards are null.
     view(me) {
-      const open = this.phase === 'end' && this.result.showdown;
+      const open = this.phase === 'end' && this.result.showdown, mine = this.get(me);
       return {
+        rules: this.rules, champion: this.champion, seats: seats(this.rules),
+        passing: this.phase === 'pass' && mine?.inHand && !mine.folded && !mine.give ? this.neighbours(me) : null,
         me, phase: this.phase, hand: this.hand, ante: this.ante, nextAnte: this.nextAnte, stack: this.stack, dealer: this.dealer,
         pot: this.phase === 'end' ? this.result.pot : this.pot,
         turn: this.turn, turnSeq: this.turnSeq, curBet: this.curBet, options: this.options(me), result: this.result,
@@ -223,7 +317,8 @@
         players: this.players.filter(p => !p.left || (this.running && p.inHand)).map(p => ({
           id: p.id, name: p.name, chips: p.chips, rebuys: p.rebuys, connected: p.connected,
           inHand: p.inHand, folded: p.folded, bet: p.bet, last: p.last,
-          cards: p.cards.map(c => p.id === me || c.gone || (open && !p.folded) ? c : null)
+          cards: p.cards.map(c => p.id === me ? c : c.gone || (open && !p.folded) ? { r: c.r, s: c.s, gone: c.gone } : null),
+          chose: this.phase === 'pass' && !!p.give
         }))
       };
     }
@@ -232,7 +327,7 @@
   // Practice opponent: it only uses the view a real player would get.
   function botMove(v, rand = Math.random) {
     const o = v.options, me = v.players.find(p => p.id === v.me);
-    const key = c => c.r * 4 + c.s, up = v.board.filter(Boolean), ranks = new Set(up.map(c => c.r));
+    const key = c => c.r * 4 + c.s, up = v.board.filter(Boolean), { rules } = v;
     const seen = new Set([...up, ...v.players.flatMap(p => p.cards.filter(Boolean))].map(key));
     const rest = deck().filter(c => !seen.has(key(c)));
     const mine = me.cards.filter(c => !c.gone);
@@ -242,13 +337,13 @@
     for (let t = 0; t < N; t++) {
       const d = shuffle(rest.slice(), n => Math.floor(rand() * n));
       // A card still in hand cannot match a rank already turned over.
-      const draw = () => d.splice(d.findIndex(c => !ranks.has(c.r)), 1)[0];
+      const draw = () => d.splice(d.findIndex(c => !up.some(u => same(c, u, rules))), 1)[0];
       let hands = [mine, ...foes.map(n => Array.from({ length: n }, draw))];
-      for (let k = up.length; k < BOARD && hands.every(h => h.length); k++) {
+      for (let k = up.length; k < v.board.length && hands.every(h => h.length); k++) {
         const c = d.pop();
-        hands = hands.map(h => h.filter(x => x.r !== c.r));
+        hands = hands.map(h => h.filter(x => !same(x, c, rules)));
       }
-      const w = winners(hands), part = a => a.includes(0) ? 1 / a.length : 0;
+      const w = winners(hands, rules), part = a => a.includes(0) ? 1 / a.length : 0;
       share += w.vegas ? part(w.vegas) : (part(w.max) + part(w.min)) / 2;
     }
     share /= N;
@@ -262,5 +357,17 @@
     return { type: share * (v.pot + o.toCall) > o.toCall * 1.05 ? 'call' : 'fold' };
   }
 
-  return { Game, botMove, winners, low, high, deck, MAX_PLAYERS };
+  // Keeps the three cards furthest from an average hand, and pairs when it can.
+  function botPass(v) {
+    const cards = v.players.find(p => p.id === v.me).cards;
+    let best = [0, 1], top = -1;
+    for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+      const keep = cards.filter((_, k) => k !== i && k !== j), mean = keep.length * 6.5;
+      const score = Math.max(high(keep) - mean, mean - low(keep)) + 3 * (keep.length - new Set(keep.map(c => c.r)).size);
+      if (score > top) { top = score; best = [i, j]; }
+    }
+    return best;
+  }
+
+  return { Game, botPass, RULES, PRESETS, checkRules, seats, botMove, winners, low, high, deck, MAX_PLAYERS };
 });

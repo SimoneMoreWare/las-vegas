@@ -40,12 +40,16 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .bulb{animation:bulb 1.6s infinite steps(1)}.bulb:nth-child(even){animation-delay:.8s}
 @keyframes bulb{50%{fill:#ff8f4a}}
 
+#presetNote{margin:-6px 0 0;font-size:15px;color:var(--soft)}
+#optMore{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end;padding-top:6px}
+footer{text-align:center;font-size:14px;color:var(--soft)}footer a{color:var(--cream);display:inline-block;padding:10px 4px}
+
 /* Table */
 #game{height:100vh;height:100dvh;max-width:760px;margin:auto;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;padding:8px 12px}
 header b{font:400 27px/1 Yellowtail,cursive;color:var(--gold);flex:1;white-space:nowrap}
 header button{min-height:44px;padding:0 12px;font-size:15px}
-main{flex:1;overflow-y:auto;background:radial-gradient(ellipse at 50% 45%,var(--felt2),var(--felt) 75%);border-radius:28px;margin:0 6px;padding:12px 10px;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;box-shadow:inset 0 0 0 3px #5b0d25,inset 0 0 0 5px #c0566f}
+main{flex:1;overflow-y:auto;background:radial-gradient(ellipse at 50% 45%,var(--felt2),var(--felt) 75%);border-radius:28px;margin:0 6px;padding:12px 10px;display:flex;flex-direction:column;gap:12px;justify-content:safe space-evenly;box-shadow:inset 0 0 0 3px #5b0d25,inset 0 0 0 5px #c0566f}
 #foes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .foe{width:calc(33.3% - 6px);max-width:150px;background:#5b0d25;border-radius:14px;padding:7px 6px;text-align:center;font-size:14px;line-height:1.25;position:relative}
 .foe.out{opacity:.5}.foe.turn{box-shadow:0 0 0 3px var(--gold)}.foe.won{box-shadow:0 0 0 3px var(--teal)}
@@ -57,10 +61,11 @@ main{flex:1;overflow-y:auto;background:radial-gradient(ellipse at 50% 45%,var(--
 .red{color:#c8102e}
 .back{background:repeating-linear-gradient(45deg,#14857c 0 4px,#0d6a63 4px 8px);box-shadow:inset 0 0 0 2px var(--cream)}
 .gone{opacity:.3}
+#foes,#center{flex:none}
 #center{text-align:center;display:grid;gap:8px}
 #pot{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
 #board{display:flex;justify-content:center;gap:6px;perspective:800px}
-.card{width:min(17.2%,76px);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;transition:transform .5s}
+.card{width:min(calc((100% - 30px)/var(--n,5)),76px);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;transition:transform .5s}
 .card.up{transform:rotateY(180deg)}
 .face,.card .back{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .face{background:var(--cream);color:var(--ink);font:700 clamp(25px,8vw,36px)/1 "Barlow Condensed",sans-serif;padding:6px 7px;text-align:left}
@@ -69,15 +74,19 @@ main{flex:1;overflow-y:auto;background:radial-gradient(ellipse at 50% 45%,var(--
 .card .face{transform:rotateY(180deg)}
 #msg{min-height:24px;font-weight:600}
 #msg p{margin:0}#msg .big{font:400 46px/1.1 Yellowtail,cursive;color:var(--gold)}
+#msg .champ{font-size:34px}
 #msg em{font-style:normal;color:var(--teal)}
 
 #me{padding:10px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:10px}
 #mine{display:flex;gap:12px;align-items:center}
-#hand{display:flex;gap:6px;flex:none;width:192px}
+#hand{display:flex;gap:5px;flex:none}
+#hand button{display:flex;align-items:flex-start;min-height:0;border-radius:8px;cursor:default}#hand button:active{transform:none}#hand.pick button{cursor:pointer}#hand .on{transform:translateY(-8px)!important;box-shadow:0 0 0 3px var(--teal)}
+#hand.n4 .face{width:49px;height:72px;font-size:27px;padding:5px}#hand.n5 .face{width:41px;height:64px;font-size:23px;padding:4px}
+.n4 .mini{width:21px;font-size:16px}.n5 .mini{width:17px;font-size:14px}.n4 .mini i,.n5 .mini i{font-size:12px}.n4,.n5{gap:2px!important}#hand.n4,#hand.n5{gap:4px!important}
 #hand .face{position:relative;width:60px;height:84px;font-size:31px;transition:transform .5s,opacity .5s}
 #hand .gone{transform:translateY(-10px) rotate(7deg) scale(.82)}
 #info{line-height:1.3}#info strong{display:block;font-size:19px}
-#info div{display:flex;gap:12px;flex-wrap:wrap;font-weight:700}
+#info div{display:flex;gap:0 12px;flex-wrap:wrap;font-weight:700}
 .hi{color:var(--gold)}.lo{color:var(--teal)}
 #clock{height:5px;border-radius:3px;background:#5b0d25;overflow:hidden}#clock i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
 #acts{display:flex;gap:8px;min-height:52px}#acts button{flex:1;min-height:52px;padding:0 6px;line-height:1.1}
@@ -124,21 +133,22 @@ dialog .line{box-shadow:inset 0 0 0 2px var(--felt);color:var(--felt)}
     <text x="200" y="228" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="#0d6a63" data-t="tagline"></text>
   </svg>
   <label><span data-t="yourName"></span><input id="name" maxlength="14" autocomplete="nickname" data-tp="nameHint"></label>
-  <div id="online" hidden>
-    <div id="joinBox" style="display:grid;gap:12px">
-      <div class="row"><input id="codeIn" maxlength="4" data-tp="tableCode" autocapitalize="characters" autocomplete="off"><button id="join" class="gold" data-t="join"></button></div>
-      <div class="row">
-        <label><span data-t="ante"></span><select id="ante"><option>5<option selected>10<option>20<option>50</select></label>
-        <label><span data-t="stack"></span><select id="stack"><option>500<option selected>1000<option>2000<option>5000</select></label>
-      </div>
-      <button id="create" data-t="create"></button>
-    </div>
+  <div id="online" class="row" hidden><input id="codeIn" maxlength="4" data-tp="tableCode" autocapitalize="characters" autocomplete="off"><button id="join" class="gold" data-t="join"></button></div>
+  <label><span data-t="version"></span><select id="preset"></select></label>
+  <p id="presetNote"></p>
+  <div class="row">
+    <label><span data-t="ante"></span><select id="ante"><option>5<option selected>10<option>20<option>50</select></label>
+    <label><span data-t="stack"></span><select id="stack"><option>500<option selected>1000<option>2000<option>5000</select></label>
   </div>
+  <div id="optMain"></div>
+  <details id="more"><summary data-t="more"></summary><div id="optMore"></div></details>
+  <button id="create" data-t="create" hidden></button>
+  <button id="solo" class="line" data-t="solo"></button>
   <button id="install" class="line" data-t="install" hidden></button>
   <p id="iosHint" data-t="iosHint" hidden style="margin:0"></p>
   <p id="offline" hidden style="margin:0" data-t="offline"></p>
-  <button id="solo" class="line" data-t="solo"></button>
   <details><summary data-t="howTo"></summary><div class="rulesText"></div></details>
+  <footer><span data-t="createdBy"></span> <a href="https://www.linkedin.com/in/simone-candido/" target="_blank" rel="noopener">Simone Candido</a></footer>
 </section>
 
 <section id="game" hidden>
@@ -181,13 +191,13 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('lv-' + k)); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem('lv-' + k) : localStorage.setItem('lv-' + k, JSON.stringify(v)); } catch {} }
 };
-const { Game, botMove, low, high } = LasVegas;
+const { Game, botMove, botPass, low, high, RULES, PRESETS, checkRules, seats } = LasVegas;
 const RANK = ['', 'A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'], SUIT = ['♥', '♦', '♣', '♠'].map(s => s + '\uFE0E');
 const num = n => n.toLocaleString(lang);
 const red = c => c.s < 2 ? ' red' : '';
+let picks = [], pickSeq = -1;
 let v = null, link = null, deadline = 0, raiseSeq = -1, lastTurn = -1, lastHand = null, toastT;
 
-$('board').innerHTML = '<div class="card"><div class="back"></div><div class="face"></div></div>'.repeat(5);
 { // bulbs along the edge of the sign
   const P = [[200, 69], [401, 158], [200, 267], [-1, 158]], out = [];
   P.forEach(([x, y], i) => { const [a, b] = P[(i + 1) % 4]; for (let t = 0; t < 10; t++) out.push(`<circle class="bulb" r="4" cx="${x + (a - x) * t / 10}" cy="${y + (b - y) * t / 10}"/>`); });
@@ -206,7 +216,14 @@ const TEXT = {
     install: 'Add to the Home Screen', iosHint: 'To keep the game on your iPhone: Share, then Add to Home Screen.', err_slow_down: 'Too many attempts, wait a few minutes',
     howTo: 'How to play', rules: 'Rules', exit: 'Exit', amount: 'Bet amount', min: 'Minimum', half: '½ pot', pot: 'Pot', gotIt: 'Got it',
     quitTitle: 'Leave the table?', quitText: 'If a hand is running you fold, and you lose the chips in front of you.', leave: 'Leave the table', stay: 'Stay',
-    reconnecting: 'Reconnecting…', invite: 'Invite $', offlineP: 'Disconnected', waiting: 'Waiting', dealer: 'Dealer', chips: '$ chips', anteIs: 'Ante $', potIs: 'Pot $',
+    reconnecting: 'Reconnecting…', invite: 'Invite $', offlineP: 'Disconnected', waiting: 'Waiting', dealer: 'Dealer', chips: '$ chips', version: 'Game version', p_classic: 'Classic', p_light: 'Light', p_four: 'Four cards', p_pips: 'Pass the Pips', p_custom: 'Custom', more: 'Customise the rules', createdBy: 'Created by',
+    o_hand: 'Cards each', o_board: 'Cards in the middle', o_open: 'Already face up', o_faces: 'Any face card discards any other', o_pass: 'Pass a card to each neighbour', o_unpaired: 'No repeated rank in the middle', o_twoWinners: 'High and low to different players',
+    o_limit: 'Bet limit', o_rebuy: 'When your chips run out', o_grow: 'Ante doubles', yes: 'Yes', no: 'No', l_none: 'No limit', l_pot: 'The pot', l_fixed: 'One ante at a time', rb_false: 'You are out, last one wins', rb_true: 'You can get more', never: 'Never', every: 'Every $ hands',
+    upTo: 'Up to $ players.', passTo: 'To $:', tapCard: 'tap a card', passing: 'Pass one card to each neighbour', passBoth: 'Pass two cards to $', passBtn: 'Pass the cards', passWait: 'Waiting for the others to pass', gotCards: 'You got $', from: '$ from', chose: 'Ready', max: 'Maximum',
+    out: 'Out', youOut: 'You are out of chips', champion: '$ wins the tournament!', youChampion: 'You win the tournament!', restart: 'New tournament', waitRestart: '$ can start a new tournament', titles: 'tournaments won: $',
+    err_tournament_running: 'The tournament has already knocked someone out. Wait for the next one', err_no_rebuy: 'This table has no rebuys', err_bad_rules: 'Those rules do not work together',
+    sum: r => `${r.hand} cards each, ${r.board} in the middle${r.open ? `, ${r.open} already face up` : ''}.${r.pass ? ' You pass a card to each neighbour first.' : ''}${r.faces ? ' Any face card discards any other.' : ''}${r.twoWinners ? ' High and low go to different players.' : ''}`,
+    anteIs: 'Ante $', potIs: 'Pot $',
     did_check: 'Check', did_call: 'Calls', did_bet: 'Bets', did_raise: 'Raises', did_fold: 'Folds', did_allin: 'All-in',
     sendCode: 'Send the code $ to your friends: two are enough to start.', seated: '$ players at the table.', dealWhenReady: 'Deal when everyone is here.', waitDeal: 'Waiting for $ to deal.',
     revealing: 'Turning a card over…', yourTurn: 'Your turn', turnOf: '$ to act', youWin: 'You win', wins: '$ wins', and: ' and ',
@@ -217,13 +234,16 @@ const TEXT = {
     err_no_connection: 'No connection, try again', err_need_name: 'Enter your name', err_no_table: 'This table does not exist', err_not_seated: 'You are no longer at this table',
     err_table_full: 'The table is full', err_too_many_tables: 'Too many open tables, try again later', err_turn_passed: 'That turn is over', err_need_two: 'At least two players with chips are needed',
     err_host_only: 'Only the host can deal', err_bad_bet: 'That bet is not valid', err_generic: 'That did not work, try again',
-    list: ['Everyone pays the ante and gets 3 cards. Five more lie face down in the middle.',
-      'You bet once seeing only your 3 cards, then again after each card is turned over: 6 rounds in all. You can check, call, raise or fold.',
-      'If you hold a card of the same rank as the one turned over, you discard it: 7 with 7, King with King. The game does it for you.',
+    list: r => [`Everyone pays the ante and gets ${r.hand} cards. ${r.board} more lie in the middle, ${r.open ? `${r.open} of them already face up` : 'all face down'}.${r.unpaired ? ' No rank appears twice in the middle.' : ''}`,
+      r.pass && 'Before betting, everyone passes one card to the player on each side. With two players, both cards go to the other.',
+      `You bet first with ${r.open ? `${r.open} face up` : 'only your own cards'}, then again after each card is turned over: ${r.board - r.open + 1} rounds in all. You can check, call, raise or fold.`,
+      r.limit === 'pot' && 'A raise can be at most the size of the pot.', r.limit === 'fixed' && 'Each bet or raise is one ante, with at most 4 per round.',
+      `If you hold a card of the same rank as one face up in the middle, you discard it: 7 with 7, ${r.faces ? 'and any face card with any other' : 'King with King'}. The game does it for you.`,
       'Face cards count 10, the others their number. An ace counts 1 for the low and 11 for the high.',
-      'At the end the highest and lowest scores take half the pot each. Ties split that half. One player can win both.',
+      `At the end the highest and lowest scores take half the pot each. Ties split that half. ${r.twoWinners ? 'The low goes to someone who did not win the high.' : 'One player can win both.'}`,
       'If you run out of cards you make Las Vegas: the hand ends and you take the whole pot.',
-      'When all-in you only win up to what you put in. The chips are pretend.']
+      `When all-in you only win up to what you put in. ${r.rebuy ? 'If your chips run out you can get more.' : 'If your chips run out you are out, and the last player left wins.'}`,
+      r.grow && `The ante doubles every ${r.grow} hands.`, 'The chips are pretend.']
   },
   it: {
     tagline: 'massimo o minimo', yourName: 'Il tuo nome', nameHint: 'Come ti chiamano al tavolo', tableCode: 'Codice tavolo', join: 'Entra', ante: 'Posta', stack: 'Fiches a testa',
@@ -235,7 +255,14 @@ const TEXT = {
     install: 'Aggiungi alla schermata Home', iosHint: 'Per tenere il gioco sull’iPhone: Condividi, poi Aggiungi alla schermata Home.', err_slow_down: 'Troppi tentativi, aspetta qualche minuto',
     howTo: 'Come si gioca', rules: 'Regole', exit: 'Esci', amount: 'Importo della puntata', min: 'Minimo', half: '½ piatto', pot: 'Piatto', gotIt: 'Ho capito',
     quitTitle: 'Lasci il tavolo?', quitText: 'Se la mano è in corso passi, e perdi le fiches che hai davanti.', leave: 'Lascia il tavolo', stay: 'Resto',
-    reconnecting: 'Mi sto ricollegando…', invite: 'Invita $', offlineP: 'Non collegato', waiting: 'Aspetta', dealer: 'Mazziere', chips: '$ fiches', anteIs: 'Posta $', potIs: 'Piatto $',
+    reconnecting: 'Mi sto ricollegando…', invite: 'Invita $', offlineP: 'Non collegato', waiting: 'Aspetta', dealer: 'Mazziere', chips: '$ fiches', version: 'Versione del gioco', p_classic: 'Classica', p_light: 'Leggera', p_four: 'Quattro carte', p_pips: 'Passa le carte', p_custom: 'Personalizzata', more: 'Personalizza le regole', createdBy: 'Creato da',
+    o_hand: 'Carte a testa', o_board: 'Carte al centro', o_open: 'Già scoperte', o_faces: 'Una figura scarta qualsiasi figura', o_pass: 'Passi una carta a ogni vicino', o_unpaired: 'Nessun valore ripetuto al centro', o_twoWinners: 'Massimo e minimo a giocatori diversi',
+    o_limit: 'Limite alle puntate', o_rebuy: 'Quando finisci le fiches', o_grow: 'La posta raddoppia', yes: 'Sì', no: 'No', l_none: 'Nessun limite', l_pot: 'Il piatto', l_fixed: 'Una posta alla volta', rb_false: 'Sei fuori, vince l’ultimo', rb_true: 'Puoi ricaricare', never: 'Mai', every: 'Ogni $ mani',
+    upTo: 'Fino a $ giocatori.', passTo: 'A $:', tapCard: 'tocca una carta', passing: 'Passa una carta a ogni vicino', passBoth: 'Passa due carte a $', passBtn: 'Passa le carte', passWait: 'Aspettiamo che passino gli altri', gotCards: 'Hai ricevuto $', from: '$ da', chose: 'Pronto', max: 'Massimo',
+    out: 'Fuori', youOut: 'Hai finito le fiches', champion: '$ vince il torneo!', youChampion: 'Hai vinto il torneo!', restart: 'Nuovo torneo', waitRestart: '$ può iniziare un nuovo torneo', titles: 'tornei vinti: $',
+    err_tournament_running: 'Nel torneo qualcuno è già uscito. Aspetta il prossimo', err_no_rebuy: 'A questo tavolo non si ricarica', err_bad_rules: 'Queste regole non vanno bene insieme',
+    sum: r => `${r.hand} carte a testa, ${r.board} al centro${r.open ? `, ${r.open} già scopert${r.open > 1 ? 'e' : 'a'}` : ''}.${r.pass ? ' Prima si passa una carta a ogni vicino.' : ''}${r.faces ? ' Una figura scarta qualsiasi figura.' : ''}${r.twoWinners ? ' Massimo e minimo vanno a giocatori diversi.' : ''}`,
+    anteIs: 'Posta $', potIs: 'Piatto $',
     did_check: 'Check', did_call: 'Vede', did_bet: 'Punta', did_raise: 'Rilancia', did_fold: 'Passa', did_allin: 'All-in',
     sendCode: 'Manda il codice $ agli amici: si parte in due.', seated: '$ giocatori al tavolo.', dealWhenReady: 'Quando ci siete tutti, dai le carte.', waitDeal: 'Aspettiamo che $ dia le carte.',
     revealing: 'Si scopre una carta…', yourTurn: 'Tocca a te', turnOf: 'Tocca a $', youWin: 'Hai vinto', wins: '$ vince', and: ' e ',
@@ -246,25 +273,60 @@ const TEXT = {
     err_no_connection: 'Connessione assente, riprova', err_need_name: 'Scrivi il tuo nome', err_no_table: 'Questo tavolo non esiste', err_not_seated: 'Non sei più a questo tavolo',
     err_table_full: 'Il tavolo è pieno', err_too_many_tables: 'Troppi tavoli aperti, riprova più tardi', err_turn_passed: 'Il turno è già passato', err_need_two: 'Servono almeno due giocatori con fiches',
     err_host_only: 'Le carte le dà chi ospita il tavolo', err_bad_bet: 'Puntata non valida', err_generic: 'Non ha funzionato, riprova',
-    list: ['Ognuno mette la posta e riceve 3 carte. Al centro ce ne sono 5 coperte.',
-      'Si punta una volta guardando solo le tue 3 carte, poi di nuovo dopo ogni carta scoperta: 6 giri in tutto. Puoi fare check, vedere, rilanciare o passare.',
-      'Se hai in mano una carta dello stesso valore di quella scoperta, la scarti: 7 con 7, Re con Re. Lo fa il gioco da solo.',
+    list: r => [`Ognuno mette la posta e riceve ${r.hand} carte. Al centro ce ne sono altre ${r.board}, ${r.open ? `di cui ${r.open} già scopert${r.open > 1 ? 'e' : 'a'}` : 'tutte coperte'}.${r.unpaired ? ' Al centro nessun valore si ripete.' : ''}`,
+      r.pass && 'Prima di puntare, ognuno passa una carta al giocatore di ciascun lato. In due, entrambe vanno all’altro.',
+      `Si punta una volta ${r.open ? `con ${r.open} cart${r.open > 1 ? 'e scoperte' : 'a scoperta'}` : 'guardando solo le tue carte'}, poi di nuovo dopo ogni carta scoperta: ${r.board - r.open + 1} giri in tutto. Puoi fare check, vedere, rilanciare o passare.`,
+      r.limit === 'pot' && 'Un rilancio può valere al massimo quanto il piatto.', r.limit === 'fixed' && 'Ogni puntata o rilancio vale una posta, al massimo 4 per giro.',
+      `Se hai in mano una carta dello stesso valore di una scoperta al centro, la scarti: 7 con 7, ${r.faces ? 'e una figura con qualsiasi altra figura' : 'Re con Re'}. Lo fa il gioco da solo.`,
       'Le figure valgono 10, le altre il loro numero. L’asso vale 1 per il minimo e 11 per il massimo.',
-      'Alla fine il punteggio più alto e il più basso prendono metà piatto ciascuno. A pari punti quella metà si divide. Uno solo può vincere tutti e due.',
+      `Alla fine il punteggio più alto e il più basso prendono metà piatto ciascuno. A pari punti quella metà si divide. ${r.twoWinners ? 'Il minimo va a chi non ha vinto il massimo.' : 'Uno solo può vincere tutti e due.'}`,
       'Se resti senza carte fai Las Vegas: la mano finisce e prendi tutto il piatto.',
-      'Con un all-in vinci solo fino a quanto hai puntato. Le fiches sono finte.']
+      `Con un all-in vinci solo fino a quanto hai puntato. ${r.rebuy ? 'Se finisci le fiches puoi ricaricare.' : 'Se finisci le fiches sei fuori, e vince l’ultimo che resta.'}`,
+      r.grow && `La posta raddoppia ogni ${r.grow} mani.`, 'Le fiches sono finte.']
   }
 };
 let lang = store.get('lang') === 'it' ? 'it' : 'en';
 // `$` is replaced through a function, so a name containing "$&" stays as typed.
 const t = (k, x) => TEXT[lang][k].replace('$', () => x ?? '');
 const tErr = e => TEXT[lang]['err_' + e.message] || t('err_generic');
+
+/* ---- Table options: remembered for next time ---- */
+const SHAPE = ['hand', 'board', 'open', 'faces', 'pass', 'unpaired', 'twoWinners'];
+const CHOICES = { rebuy: [false, true], hand: [3, 4, 5], board: [3, 4, 5, 6], open: [0, 1, 2, 3], limit: ['none', 'pot', 'fixed'], faces: [false, true], twoWinners: [false, true], pass: [false, true], unpaired: [false, true], grow: [0, 5, 10, 20] };
+let setup;
+try { setup = checkRules(store.get('rules') || { rebuy: false }); } catch { setup = checkRules({ rebuy: false }); }
+const shapeOf = name => ({ ...RULES, ...PRESETS[name] });
+const presetOf = r => Object.keys(PRESETS).find(n => SHAPE.every(k => shapeOf(n)[k] === r[k])) || 'custom';
+const choiceText = (k, x) => k === 'rebuy' ? t('rb_' + x) : k === 'limit' ? t('l_' + x) : k === 'grow' ? (x ? t('every', x) : t('never')) : typeof x === 'boolean' ? t(x ? 'yes' : 'no') : x;
+function drawOptions() {
+  const field = k => `<label><span>${t('o_' + k)}</span><select id="o-${k}" data-k="${k}">${CHOICES[k].map((x, i) => `<option value="${i}"${x === setup[k] ? ' selected' : ''}>${choiceText(k, x)}</option>`).join('')}</select></label>`;
+  const now = presetOf(setup), names = [...Object.keys(PRESETS), ...(now === 'custom' ? ['custom'] : [])];
+  $('preset').innerHTML = names.map(n => `<option value="${n}"${n === now ? ' selected' : ''}>${t('p_' + n)}</option>`).join('');
+  $('presetNote').textContent = TEXT[lang].sum(setup) + ' ' + t('upTo', seats(setup));
+  $('optMain').innerHTML = field('rebuy');
+  $('optMore').innerHTML = Object.keys(CHOICES).filter(k => k !== 'rebuy').map(field).join('');
+}
+function changeSetup(x) {
+  setup = { ...setup, ...x };
+  if (setup.open >= setup.board) setup.open = setup.board - 1;
+  store.set('rules', setup);
+  const id = document.activeElement?.id;
+  drawOptions(); drawRules(); $(id)?.focus();
+}
+$('preset').onchange = e => { if (e.target.value !== 'custom') changeSetup(Object.fromEntries(SHAPE.map(k => [k, shapeOf(e.target.value)[k]]))); };
+for (const id of ['optMain', 'optMore']) $(id).onchange = e => { const k = e.target.dataset.k; changeSetup({ [k]: CHOICES[k][e.target.value] }); };
+for (const id of ['ante', 'stack']) { const x = String(store.get(id)); if ([...$(id).options].some(o => o.text === x)) $(id).value = x; $(id).onchange = e => store.set(id, +e.target.value); }
+// The rules always describe the table you are at, or the one you are about to create.
+function drawRules() {
+  const html = '<ul>' + TEXT[lang].list(v?.rules || setup).filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
+  document.querySelectorAll('.rulesText').forEach(el => setHTML(el, html));
+}
 function setLang(l) {
   lang = l; document.documentElement.lang = l;
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); el.setAttribute('aria-label', t(el.dataset.tp)); });
   document.querySelectorAll('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
-  document.querySelectorAll('.rulesText').forEach(el => el.innerHTML = '<ul>' + TEXT[l].list.map(x => `<li>${x}</li>`).join('') + '</ul>');
+  drawOptions(); drawRules();
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
   if (v) { render(v); if ($('stats').open) showStats(); }
 }
@@ -365,27 +427,33 @@ function online(seat) {
 }
 function solo(name) {
   const randInt = n => { const a = new Uint32Array(1), m = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(a); while (a[0] >= m); return a[0] % n; };
-  const g = new Game({ randInt });
-  g.add('me', name); ['Carmela', 'Totò', 'Nonna Pina'].forEach((n, i) => g.add('b' + i, n));
-  let timer;
+  let g, timer;
+  const fresh = () => {
+    g = new Game({ randInt, rules: setup, ante: +$('ante').value, stack: +$('stack').value });
+    g.add('me', name); ['Carmela', 'Totò', 'Nonna Pina'].forEach((n, i) => g.add('b' + i, n));
+    lastHand = heard = null;
+  };
   const sync = () => {
     clearTimeout(timer);
+    for (const p of g.players) if (g.phase === 'pass' && p.id !== 'me' && p.inHand && !p.give) g.give(p.id, botPass(g.view(p.id)));
     render({ ...g.view('me'), host: 'me', solo: true, left: null });
     if (g.phase === 'reveal') timer = setTimeout(() => { g.reveal(); sync(); }, 1300);
-    else if (g.phase === 'bet' && g.turn !== 'me') timer = setTimeout(() => { const m = botMove(g.view(g.turn)); g.act(g.turn, m.type, m.to); sync(); }, g.get('me').folded ? 500 : 1000);
+    else if (g.phase === 'bet' && g.turn !== 'me') timer = setTimeout(() => { const m = botMove(g.view(g.turn)); g.act(g.turn, m.type, m.to); sync(); }, g.get('me').folded || !g.get('me').inHand ? 500 : 1000);
   };
-  const begin = () => { for (const p of g.players) if (p.id !== 'me' && !p.chips) g.rebuy(p.id); g.start(); };
-  begin(); sync();
+  const begin = () => { if (g.rules.rebuy) for (const p of g.players) if (p.id !== 'me' && !p.chips) g.rebuy(p.id); g.start(); };
+  fresh(); begin(); sync();
   return {
     stats: async () => g.stats(),
-    send(name, x) { try { name === 'act' ? g.act('me', x.type, x.to) : name === 'start' ? begin() : g.rebuy('me'); } catch (e) { toast(tErr(e)); } sync(); },
+    send(name, x) { try { name === 'restart' ? (fresh(), begin()) : name === 'act' ? (x.type === 'pass' ? g.give('me', x.pick) : g.act('me', x.type, x.to)) : name === 'start' ? begin() : g.rebuy('me'); } catch (e) { toast(tErr(e)); } sync(); },
     close() { clearTimeout(timer); }
   };
 }
 
 /* ---- Drawing ---- */
 function render(s) {
-  v = s; s.at ??= Date.now();
+  const newTable = !v; v = s; s.at ??= Date.now();
+  if (newTable) drawRules();
+  if (pickSeq !== s.turnSeq) { pickSeq = s.turnSeq; picks = []; }
   const left = s.left == null ? null : Math.max(0, s.left - (Date.now() - s.at));
   $('home').hidden = true; $('game').hidden = false;
   soundsFor(s);
@@ -398,13 +466,17 @@ function render(s) {
   setHTML($('foes'), foes.map(p => {
     const shown = end && s.result.showdown && p.inHand && !p.folded, kept = p.cards.filter(c => c && !c.gone);
     const state = !p.connected ? t('offlineP') : shown ? (kept.length ? `<em class="lo">${low(kept)}</em> / <em class="hi">${high(kept)}</em>` : 'Las Vegas!')
-      : p.last ? t('did_' + p.last) + (p.bet ? ' ' + num(p.bet) : '') : !p.inHand && s.phase !== 'lobby' ? t('waiting') : p.id === s.dealer && s.phase !== 'lobby' ? t('dealer') : ' ';
+      : p.chose ? t('chose') : !p.chips && !p.inHand && !s.rules.rebuy || end && !p.chips && !s.rules.rebuy ? t('out') : p.last ? t('did_' + p.last) + (p.bet ? ' ' + num(p.bet) : '') : !p.inHand && s.phase !== 'lobby' ? t('waiting') : p.id === s.dealer && s.phase !== 'lobby' ? t('dealer') : ' ';
     return `<div data-pid="${esc(p.id)}" class="foe${p.folded || !p.connected || (!p.inHand && s.phase !== 'lobby') ? ' out' : ''}${p.id === s.turn ? ' turn' : ''}${won(p.id) ? ' won' : ''}"><strong>${esc(p.name)}</strong>
-      <div class="minis">${p.cards.map(c => c ? `<div class="mini${red(c)}${c.gone ? ' gone' : ''}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>` : '<div class="mini back"></div>').join('')}</div>
+      <div class="minis n${p.cards.length}">${p.cards.map(c => c ? `<div class="mini${red(c)}${c.gone ? ' gone' : ''}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>` : '<div class="mini back"></div>').join('')}</div>
       <span>${t('chips', num(p.chips))}</span><span>${state}</span></div>`;
   }).join(''));
 
   const fresh = lastHand !== s.hand; lastHand = s.hand;
+  if ($('board').children.length !== s.rules.board) {
+    $('board').innerHTML = '<div class="card"><div class="back"></div><div class="face"></div></div>'.repeat(s.rules.board);
+    $('board').style.setProperty('--n', Math.max(5, s.rules.board));
+  }
   [...$('board').children].forEach((el, k) => {
     const c = s.board[k];
     if (c) { const f = el.lastChild; f.className = 'face' + red(c); setHTML(f, `${RANK[c.r]}<i>${SUIT[c.s]}</i>`); }
@@ -417,25 +489,36 @@ function render(s) {
   const host = s.players.find(p => p.id === s.host), iHost = s.me === s.host;
   const able = s.players.filter(p => p.connected && p.chips > 0).length, turnP = s.players.find(p => p.id === s.turn);
   let msg = '';
+  const nameOf = id => esc(s.players.find(p => p.id === id)?.name), cardText = c => RANK[c.r] + SUIT[c.s];
   if (s.paused) msg = `<p class="big">${t('onBreak')}</p>`;
-  else if (s.phase === 'lobby') msg = able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`;
+  else if (s.phase === 'lobby') msg = `<p>${TEXT[lang].sum(s.rules)}</p>` + (able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`);
+  else if (s.phase === 'pass') {
+    const n = s.passing, two = n && n.next === n.prev, line = (id, k) => `<p>${t('passTo', nameOf(id))} <em>${picks[k] == null ? t('tapCard') : cardText(me.cards[picks[k]])}</em></p>`;
+    msg = !n ? `<p>${t('passWait')}</p>` : two ? `<p>${t('passBoth', nameOf(n.next))}</p>` : `<p>${t('passing')}</p>` + line(n.next, 0) + line(n.prev, 1);
+  }
   else if (s.phase === 'reveal') msg = `<p>${t('revealing')}</p>`;
   else if (s.phase === 'bet') msg = s.options ? `<p>${t('yourTurn')}</p>` : `<p>${t('turnOf', esc(turnP.name))}</p>`;
+  if (s.phase === 'bet' && !s.paused && s.board.filter(Boolean).length === s.rules.open) {
+    const got = me.cards.filter(c => c.from);
+    if (got.length) msg += `<p>${t('gotCards', got.map(c => `<em>${cardText(c)}</em> ${t('from', '').trim()} ${esc(c.from)}`).join(', '))}</p>`;
+  }
   else if (end) {
-    msg = (wins.some(w => w.tags.includes('vegas')) ? '<p class="big">Las Vegas!</p>' : '') +
+    msg = (s.champion ? `<p class="big champ">${s.champion.id === s.me ? t('youChampion') : t('champion', esc(s.champion.name))}</p>` : wins.some(w => w.tags.includes('vegas')) ? '<p class="big">Las Vegas!</p>' : '') +
       wins.map(w => `<p>${w.id === s.me ? t('youWin') : t('wins', esc(w.name))} <em>${num(w.amount)}</em> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('');
   }
   setHTML($('msg'), msg);
 
   const mine = me.cards.filter(c => !c.gone);
   // Cards stay the same elements, so discards animate.
-  const key = s.hand + ':' + me.cards.length;
-  if ($('hand')._k !== key) { $('hand')._k = key; $('hand').innerHTML = me.cards.map(c => `<div class="face${red(c)}">${RANK[c.r]}<i>${SUIT[c.s]}</i></div>`).join(''); }
+  const key = s.hand + ':' + me.cards.map(c => c.r + '.' + c.s);
+  if ($('hand')._k !== key) { $('hand')._k = key; $('hand').innerHTML = me.cards.map((c, k) => `<button class="face${red(c)}" data-i="${k}">${RANK[c.r]}<i>${SUIT[c.s]}</i></button>`).join(''); }
+  $('hand').className = 'n' + me.cards.length + (s.passing && !s.paused ? ' pick' : '');
+  [...$('hand').children].forEach((el, k) => { el.tabIndex = s.passing ? 0 : -1; el.classList.toggle('on', picks.includes(k)); });
   me.cards.forEach((c, k) => $('hand').children[k].classList.toggle('gone', c.gone));
   $('hand').style.opacity = me.folded ? .4 : 1;
   $('hand').hidden = !me.cards.length;
   setHTML($('info'), `<strong>${esc(me.name)}</strong>${t('chips', num(me.chips))}${me.bet ? t('myBet', num(me.bet)) : ''}` +
-    (!me.inHand ? (s.phase === 'lobby' || end ? '' : '<br>' + t('nextHandIn')) : me.folded ? '<br>' + t('youFolded') : mine.length ? `<div><span class="lo">${t('lowIs')} ${low(mine)}</span><span class="hi">${t('highIs')} ${high(mine)}</span></div>` : '<div class="hi">Las Vegas!</div>'));
+    (!me.inHand ? (!me.chips && !s.rules.rebuy ? '<br>' + t('youOut') : s.phase === 'lobby' || end ? '' : '<br>' + t('nextHandIn')) : me.folded ? '<br>' + t('youFolded') : mine.length ? `<div><span class="lo">${t('lowIs')} ${low(mine)}</span><span class="hi">${t('highIs')} ${high(mine)}</span></div>` : '<div class="hi">Las Vegas!</div>'));
 
   drawHost(iHost);
   if (end && $('stats').open && statsHand !== s.hand) showStats();
@@ -444,7 +527,7 @@ function render(s) {
   const o = s.paused ? null : s.options;
   if (!o || raiseSeq !== s.turnSeq) $('raise').hidden = true;
   drawActs(me, iHost, able, host);
-  if (o && lastTurn !== s.turnSeq) { lastTurn = s.turnSeq; try { navigator.vibrate?.(60); } catch {} }
+  if ((o || s.passing) && lastTurn !== s.turnSeq) { lastTurn = s.turnSeq; try { navigator.vibrate?.(60); } catch {} }
 
   const bar = $('clock').firstElementChild;
   $('clock').style.visibility = left == null ? 'hidden' : '';
@@ -457,20 +540,23 @@ function drawActs(me, iHost, able, host) {
   const s = v, o = s.paused ? null : s.options, b = (k, label, c = '', d = '') => `<button data-a="${k}" class="${c}"${d}>${label}</button>`, up = t(s.curBet ? 'raise' : 'bet');
   let h = '';
   if (s.paused) h = iHost ? b('resume', t('resume'), 'gold') : `<span style="margin:auto">${t('waitResume', esc(host.name))}</span>`;
+  else if (s.passing) h = b('pass', t('passBtn'), 'gold', picks.length < 2 ? ' disabled' : '');
   else if (o && !$('raise').hidden) h = b('back', t('back'), 'line') + b('raise', up, 'gold');
-  else if (o) h = b('fold', t('fold'), 'line') + (o.toCall ? b('call', t('call', num(o.toCall)), 'gold') : b('check', 'Check', 'gold')) + (o.canRaise ? b('open', up) : '');
+  else if (o) h = b('fold', t('fold'), 'line') + (o.toCall ? b('call', t('call', num(o.toCall)), 'gold') : b('check', 'Check', 'gold')) + (!o.canRaise ? '' : o.minTo === o.maxTo ? b('only', o.maxTo === o.all ? 'All-in' : `${up} ${num(o.maxTo)}`) : b('open', up));
   else if (s.phase === 'lobby' || s.phase === 'end') {
-    if (!me.chips) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
+    const again = s.champion || s.solo && !me.chips && !s.rules.rebuy;
+    if (again) h = iHost ? b('restart', t('restart'), 'gold') : `<span style="margin:auto">${t('waitRestart', esc(host.name))}</span>`;
+    else if (!me.chips && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
     else if (iHost) h = b('start', s.phase === 'lobby' ? t('deal') : t('nextHand'), 'gold', able < 2 && !s.solo ? ' disabled' : '');
     else h = `<span style="margin:auto">${t('deals', esc(host.name))}</span>`;
-  } else if (!me.chips && !me.inHand) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
+  } else if (!me.chips && !me.inHand && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
   setHTML($('acts'), h);
 }
 const redrawActs = () => { const s = v; drawActs(s.players.find(p => p.id === s.me), s.me === s.host, s.players.filter(p => p.connected && p.chips > 0).length, s.players.find(p => p.id === s.host)); };
 function setAmount(x) {
   const o = v.options;
   x = Math.round(Math.max(o.minTo, Math.min(o.maxTo, x)));
-  $('slider').value = x; $('amount').textContent = (x === o.maxTo ? 'All-in ' : v.curBet ? t('raiseTo') : '') + num(x); $('amount')._v = x;
+  $('slider').value = x; $('amount').textContent = (x === o.all ? 'All-in ' : v.curBet ? t('raiseTo') : '') + num(x); $('amount')._v = x;
 }
 $('slider').oninput = e => {
   const o = v?.options; if (!o) return;
@@ -485,11 +571,21 @@ $('presets').onclick = e => {
 $('acts').onclick = e => {
   const a = e.target.closest('button')?.dataset.a, o = v?.options;
   if (!a) return;
-  if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; raiseSeq = v.turnSeq; $('raise').hidden = false; setAmount(o.minTo); return redrawActs(); }
+  if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; $('presets').lastElementChild.textContent = o.maxTo === o.all ? 'All-in' : t('max'); raiseSeq = v.turnSeq; $('raise').hidden = false; setAmount(o.minTo); return redrawActs(); }
   if (a === 'back') { $('raise').hidden = true; return redrawActs(); }
   if (a === 'resume') return link.send('pause', { on: false });
-  if (a === 'start' || a === 'rebuy') return link.send(a);
+  if (a === 'start' || a === 'rebuy' || a === 'restart') return link.send(a);
+  if (a === 'pass') return link.send('act', { type: 'pass', seq: v.turnSeq, pick: picks });
+  if (a === 'only') return link.send('act', { type: 'raise', seq: v.turnSeq, to: o.maxTo });
   link.send('act', { type: a, seq: v.turnSeq, to: a === 'raise' ? $('amount')._v : undefined });
+};
+
+$('hand').onclick = e => {
+  const el = e.target.closest('button');
+  if (!el || !v?.passing || v.paused) return;
+  const k = +el.dataset.i;
+  picks = picks.includes(k) ? picks.filter(x => x !== k) : picks.length < 2 ? [...picks, k] : [picks[0], k];
+  render(v);
 };
 
 /* ---- Leaderboard and recent hands ---- */
@@ -501,7 +597,7 @@ async function showStats() {
   if (!v) return;
   const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n));
   $('scores').innerHTML = d.scores.map(p => {
-    const notes = [p.left ? t('hasLeft') : t('chips', num(p.chips)), p.rebuys && (p.rebuys === 1 ? t('rebuys1') : t('rebuysN', p.rebuys)), p.vegas && 'Las Vegas × ' + p.vegas].filter(Boolean);
+    const notes = [p.left ? t('hasLeft') : t('chips', num(p.chips)), p.rebuys && (p.rebuys === 1 ? t('rebuys1') : t('rebuysN', p.rebuys)), p.vegas && 'Las Vegas × ' + p.vegas, p.titles && t('titles', p.titles)].filter(Boolean);
     return `<li><b>${esc(p.name)}</b><b class="${p.net > 0 ? 'up1' : p.net < 0 ? 'down1' : ''}">${sign(p.net)}</b><small>${notes.join(', ')}</small></li>`;
   }).join('');
   $('past').innerHTML = d.history.map(h => `<div><small>${t('handNo', h.hand)}, ${t('potIs', num(h.pot)).toLowerCase()}</small>
@@ -541,7 +637,7 @@ $('kicks').onclick = e => {
 function home(leave) {
   link?.close(leave); link = null; v = null; heard = null; openReacts(false); lastHand = null; $('hand')._k = null;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  $('game').hidden = true; $('home').hidden = false;
+  $('game').hidden = true; $('home').hidden = false; drawRules();
 }
 function myName(need) {
   const n = $('name').value.trim();
@@ -555,7 +651,7 @@ async function enter(btn, path, body) {
   try { link = online(await post(path, { name, ...body })); } catch (e) { toast(tErr(e)); }
   btn.disabled = false;
 }
-$('create').onclick = e => enter(e.target, 'create', { ante: +$('ante').value, stack: +$('stack').value });
+$('create').onclick = e => enter(e.target, 'create', { ante: +$('ante').value, stack: +$('stack').value, rules: setup });
 $('join').onclick = e => $('codeIn').value.trim().length === 4 ? enter(e.target, 'join', { code: $('codeIn').value.trim() }) : toast(t('codeLen'));
 $('solo').onclick = () => { link = solo(myName(false)); };
 $('help').onclick = () => $('rules').showModal();
@@ -583,7 +679,7 @@ invited(); addEventListener('hashchange', invited);
 (async () => {
   let ok = false;
   try { ok = (await (await fetch('api/ping')).json()).lasvegas === true; } catch {}
-  $('online').hidden = !ok; $('offline').hidden = ok;
+  $('online').hidden = $('create').hidden = !ok; $('offline').hidden = ok;
   $('iosHint').hidden = !(ok && !installed && /iPhone|iPad/.test(navigator.userAgent));
   const seat = store.get('seat'), c = $('codeIn').value;
   if (ok && seat && !link && (!c || c === seat.code)) link = online(seat);

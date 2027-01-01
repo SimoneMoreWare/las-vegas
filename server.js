@@ -1,7 +1,7 @@
 // Las Vegas server, no dependencies. Moves come in by POST, state goes out by Server-Sent Events.
 // Errors are codes; the page translates them.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const { Game } = require('./public/engine.js');
+const { Game, checkRules } = require('./public/engine.js');
 
 const PORT = process.env.PORT || 3000;
 const TURN_MS = +process.env.TURN_MS || 45000, AWAY_MS = +process.env.AWAY_MS || 12000, REVEAL_MS = +process.env.REVEAL_MS || 1300;
@@ -38,8 +38,8 @@ function hit(kind, ip) {
 }
 
 class Room {
-  constructor(code, ante, stack) {
-    this.code = code; this.game = new Game({ ante, stack, randInt: n => crypto.randomInt(n) });
+  constructor(code, ante, stack, rules) {
+    this.code = code; this.game = new Game({ ante, stack, rules, randInt: n => crypto.randomInt(n) });
     this.tokens = new Map(); this.streams = new Map(); this.host = null; this.seenSeq = -1; this.paused = false; this.emptySince = Date.now();
   }
   join(name) {
@@ -62,17 +62,19 @@ class Room {
     clearTimeout(this.timer);
     if (this.paused) this.seenSeq = -1; // a full turn again after the break
     else if (g.phase === 'reveal') this.timer = setTimeout(() => this.step(() => g.reveal()), REVEAL_MS);
-    if (g.phase === 'bet' && !this.paused) {
+    if (this.timed && !this.paused) {
       if (g.turnSeq !== this.seenSeq) { this.seenSeq = g.turnSeq; this.turnStart = now; }
       this.deadline = this.turnStart + TURN_MS;
-      if (!g.get(g.turn).connected) this.deadline = Math.min(this.deadline, now + AWAY_MS);
+      const wanted = g.phase === 'bet' ? [g.get(g.turn)] : g.live.filter(p => !p.give);
+      if (!wanted.some(p => p.connected)) this.deadline = Math.min(this.deadline, now + AWAY_MS);
       this.timer = setTimeout(() => this.step(() => g.timeout()), Math.max(0, this.deadline - now));
     }
     for (const [id, set] of this.streams) if (set.size) { const m = this.message(id); for (const r of set) r.write(m); }
   }
+  get timed() { return this.game.phase === 'bet' || this.game.phase === 'pass'; }
   step(fn) { try { fn(); this.sync(); } catch (e) { console.error(e); } }
   message(id) {
-    const g = this.game, left = g.phase === 'bet' && !this.paused ? Math.max(0, this.deadline - Date.now()) : null;
+    const g = this.game, left = this.timed && !this.paused ? Math.max(0, this.deadline - Date.now()) : null;
     return 'data: ' + JSON.stringify({ ...g.view(id), code: this.code, host: this.host, paused: this.paused, left, turnMs: TURN_MS }) + '\n\n';
   }
   connect(id, res) {
@@ -117,9 +119,10 @@ const api = {
     if (rooms.size >= MAX_ROOMS) fail(503, 'too_many_tables');
     const ante = Number(b.ante), stack = Number(b.stack), name = cleanName(b.name);
     if (!Number.isInteger(ante) || !Number.isInteger(stack) || ante < 1 || stack < ante * 5 || stack > 1e6) fail(400, 'bad_stakes');
+    const rules = checkRules(b.rules);
     let code;
     do code = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
-    const room = new Room(code, ante, stack);
+    const room = new Room(code, ante, stack, rules);
     rooms.set(code, room); hit('create', ip);
     return room.join(name);
   },
@@ -141,8 +144,10 @@ const api = {
     const { room, id } = auth(b);
     if (room.paused) fail(409, 'paused');
     if (b.seq !== room.game.turnSeq) fail(409, 'turn_passed');
-    room.game.act(id, b.type, b.to); room.sync(); return {};
+    if (b.type === 'pass') room.game.give(id, b.pick); else room.game.act(id, b.type, b.to);
+    room.sync(); return {};
   },
+  restart(b) { const { room } = authHost(b); room.game.restart(); room.sync(); return {}; },
   start(b) {
     const { room } = authHost(b);
     if (room.paused) fail(409, 'paused');

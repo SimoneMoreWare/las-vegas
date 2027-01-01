@@ -130,3 +130,88 @@ test('Las Vegas is counted; a new ante waits for the next hand', () => {
   g.start(); assert.equal(g.pot, 100);
   for (const n of [0, -5, 1.5, 201, '20', NaN]) assert.throws(() => g.setAnte(n));
 });
+const { checkRules, botPass, seats, PRESETS } = require('../public/engine.js');
+const ri = n => Math.floor(Math.random() * n);
+const make = (rules, n, chips = 1000) => { const g = new Game({ rules, stack: chips }); for (let i = 0; i < n; i++) g.add('p' + i, 'P' + i); return g; };
+test('light version: two of four cards start face up, three betting rounds', () => {
+  const g = make(PRESETS.light, 4); let rounds = 0, seen = -1;
+  do { g.phase = 'end'; g.start(); } while (!g.running);
+  assert.equal(g.shown, 2);
+  for (const p of g.live) for (const c of p.cards) assert.equal(c.gone, g.board.slice(0, 2).some(b => b.r === c.r));
+  while (g.running) { if (g.phase === 'bet' && g.shown !== seen) { seen = g.shown; rounds++; } g.phase === 'bet' ? g.act(g.turn, 'check') : g.reveal(); }
+  assert.ok(rounds <= 3); assert.ok(g.shown <= 4);
+});
+test('any face card removes any other when chosen', () => {
+  const g = make({ faces: true }, 2); g.start(); g.get('p0').cards = C(13, 12, 5); g.get('p1').cards = C(10, 2, 3); g.board = C(11, 8, 8, 8, 9); checks(g);
+  assert.deepEqual(g.get('p0').cards.map(c => c.gone), [true, true, false]); assert.ok(!g.get('p1').cards[0].gone);
+});
+test('two winners: the low goes to someone else', () => {
+  const h = [C(1, 13, 7), C(13, 9), C(13, 8)];
+  assert.deepEqual(winners(h, { twoWinners: true }), { max: [0], min: [2] });
+  assert.deepEqual(winners([C(5), C(5)], { twoWinners: true }), { max: [0, 1], min: [0, 1] });
+});
+test('passing: one card to each neighbour, nothing lost, hidden from others', () => {
+  const g = make(PRESETS.pips, 3); g.start();
+  const before = g.players.map(p => p.cards.map(c => ({ r: c.r, s: c.s })));
+  assert.equal(g.phase, 'pass'); assert.deepEqual(g.view('p0').passing, { next: 'p1', prev: 'p2' });
+  for (const bad of [[0, 0], [0], [0, 9], ['0', 1], null]) assert.throws(() => g.give('p0', bad));
+  g.give('p0', [0, 1]); assert.throws(() => g.give('p0', [2, 3]));
+  assert.ok(g.view('p1').players[0].cards.every(c => c === null)); assert.equal(g.view('p1').players[0].chose, true);
+  g.give('p1', [0, 1]); g.give('p2', [0, 1]);
+  const has = (i, c) => g.players[i].cards.some(x => x.r === c.r && x.s === c.s);
+  assert.ok(has(1, before[0][0]) && has(2, before[0][1]) && has(2, before[1][0]) && has(0, before[1][1]));
+  assert.ok(g.players.every(p => p.cards.length === 5)); assert.equal(new Set(g.board.map(c => c.r)).size, 5);
+});
+test('tournament: out without chips, last one wins, then a new one starts', () => {
+  const g = make({ rebuy: false }, 2, 100); g.start(); g.get('p0').cards = C(1, 13, 7); g.get('p1').cards = C(5, 6, 8); g.board = C(7, 3, 3, 3, 2);
+  g.act(g.turn, 'raise', 90); g.act(g.turn, 'call'); while (g.running) g.reveal();
+  assert.deepEqual(g.champion, { id: 'p0', name: 'P0' }); assert.throws(() => g.rebuy('p1')); assert.throws(() => g.start());
+  g.restart(); assert.deepEqual(g.players.map(p => p.chips), [100, 100]); assert.equal(g.stats().scores[0].titles, 1); g.start(); assert.ok(g.running);
+});
+test('tournament: nobody joins after the first knock-out; leaving can decide it', () => {
+  const g = make({ rebuy: false }, 3); g.start(); g.add('late', 'Late'); g.act(g.turn, 'fold'); g.act(g.turn, 'fold');
+  g.get('p2').chips = 0; g.crown(); assert.throws(() => g.add('x', 'X')); g.leave('late'); assert.equal(g.champion, null); g.leave('p0'); assert.equal(g.champion.id, 'p1');
+});
+test('the ante doubles every N hands', () => {
+  const g = make({ rebuy: false, grow: 2 }, 3), a = [];
+  for (let i = 0; i < 5; i++) { g.start(); a.push(g.ante); g.act(g.turn, 'fold'); g.act(g.turn, 'fold'); }
+  assert.deepEqual(a, [10, 10, 20, 20, 40]);
+});
+test('bet limits', () => {
+  let g = make({ limit: 'pot' }, 3); g.start(); assert.equal(g.options(g.turn).maxTo, 30);
+  g.act(g.turn, 'raise', 30); assert.equal(g.options(g.turn).maxTo, 120);
+  g = make({ limit: 'fixed' }, 2); g.start();
+  for (let i = 1; i <= 4; i++) { assert.throws(() => g.act(g.turn, 'raise', i * 10 + 10)); g.act(g.turn, 'raise', i * 10); }
+  assert.equal(g.options(g.turn).canRaise, false);
+});
+test('invalid rules are rejected', () => {
+  for (const r of [{ hand: 2 }, { hand: 6 }, { board: 7 }, { board: 3, open: 3 }, { limit: 'x' }, { faces: 1 }, { rebuy: 'no' }, { grow: -1 }, { hand: '3' }]) assert.throws(() => checkRules(r));
+  assert.deepEqual(checkRules({ evil: 1 }), checkRules()); assert.equal(seats(checkRules({ hand: 5 })), 9);
+});
+test('random rules: hands always end, chips and cards add up', () => {
+  for (let t = 0; t < 400; t++) {
+    const board = 3 + ri(4), b = () => ri(2) === 0;
+    const rules = checkRules({ hand: 3 + ri(3), board, open: ri(Math.min(4, board)), faces: b(), pass: b(), unpaired: b(), twoWinners: b(), rebuy: b(), limit: ['none', 'pot', 'fixed'][ri(3)], grow: ri(3) });
+    const g = make(rules, 2 + ri(seats(rules) - 1), 200);
+    for (let h = 0; h < 6 && g.ready().length > 1 && !g.champion; h++) {
+      const sum = g.players.filter(p => !p.left).reduce((s, p) => s + p.chips, 0); let k = 0;
+      g.start();
+      const all = [...g.board, ...g.players.flatMap(p => p.cards)].map(c => c.r * 4 + c.s); assert.equal(new Set(all).size, all.length);
+      while (g.running) {
+        assert.ok(++k < 3000);
+        if (ri(70) === 0) { g.leave(g.live[ri(g.live.length)].id); continue; }
+        if (g.phase === 'reveal') { g.reveal(); continue; }
+        if (g.phase === 'pass') { const w = g.live.find(p => !p.give); if (ri(9)) g.give(w.id, botPass(g.view(w.id))); else g.timeout(); continue; }
+        const o = g.options(g.turn), x = ri(10);
+        if (!x) g.act(g.turn, 'fold'); else if (x < 3 && o.canRaise) g.act(g.turn, 'raise', o.minTo + ri(o.maxTo - o.minTo + 1)); else g.act(g.turn, o.toCall ? 'call' : 'check');
+      }
+      assert.equal(g.players.reduce((s, p) => s + p.chips, 0), sum);
+    }
+  }
+});
+test('the computer plays every preset', () => {
+  for (const name in PRESETS) for (let t = 0; t < 3; t++) {
+    const g = make({ ...PRESETS[name], rebuy: false, faces: t === 1 }, 4);
+    while (!g.champion && g.hand < 5) { g.start(); while (g.running) { if (g.phase === 'reveal') g.reveal(); else if (g.phase === 'pass') { const p = g.live.find(p => !p.give); g.give(p.id, botPass(g.view(p.id))); } else { const m = botMove(g.view(g.turn)); g.act(g.turn, m.type, m.to); } } }
+  }
+});

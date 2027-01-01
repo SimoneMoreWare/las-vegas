@@ -30,6 +30,18 @@ otherwise every visitor looks like the same one.
 - A player with no cards left makes Las Vegas: the hand ends and they take every pot they are in.
 - All-in uses side pots: you only win up to what you put in.
 
+## Versions
+
+Chosen when creating a table, or when practising. Every option can also be set on its own.
+
+- Classic: the rules above
+- Light: 4 cards in the middle, 2 already face up, so only 3 betting rounds
+- Four cards: 4 cards each
+- Pass the Pips: 5 cards each, one passed to each neighbour before betting, no repeated rank in the middle
+
+Other options: any face card discards any other, high and low to different players, bet limits (pot, or one
+ante at a time), and what happens without chips: out (last one left wins, with an optional rising ante) or rebuy.
+
 ## Code
 
 - `public/engine.js`: rules and practice opponent, shared by server and browser
