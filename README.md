@@ -34,7 +34,7 @@ Ties split their half. After an all-in you only win up to what you put in.
 
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/home.webp" width="300" alt="Home page with the Las Vegas sign"><br>Create a table or play the computer</td>
+    <td align="center"><img src="docs/home.webp" width="300" alt="Home page showing a hand in five steps"><br>The home page shows how a hand works</td>
     <td align="center"><img src="docs/turn.webp" width="300" alt="A hand in progress, two cards face up"><br>Your turn: the 8 matched, so it is gone</td>
   </tr>
   <tr>

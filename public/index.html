@@ -76,12 +76,24 @@
   </div>
   <div id="panel">
     <p id="invite" hidden></p>
-    <label id="nameBox"><span data-t="yourName"></span><input id="name" maxlength="14" autocomplete="nickname" data-tp="nameHint"></label>
-    <button id="create" class="gold" data-t="create" hidden></button>
-    <div id="online" class="row" hidden><input id="codeIn" maxlength="4" data-tp="tableCode" autocapitalize="characters" autocomplete="off"><button id="join" class="gold" data-t="join"></button></div>
-    <button id="solo" data-t="playBot"></button>
+    <h2 id="pitch" data-t="pitch"></h2><p id="who" data-t="who"></p>
+    <div id="demo" role="group" data-ta="howTo">
+      <div id="demoTable" aria-hidden="true"><div id="demoBoard"></div><div id="demoHand"></div><div id="demoEnd"></div></div>
+      <p id="demoSay"></p><div id="dots"></div>
+    </div>
+    <div id="choose"><button id="try" class="gold"><span data-t="tryIt"></span><small data-t="tryNote"></small></button>
+      <button id="solo" data-t="playBot"></button>
+      <button id="withFriends" data-t="withFriends" hidden></button></div>
+    <div id="friends" hidden>
+      <label id="nameBox"><span data-t="yourName"></span><input id="name" maxlength="14" autocomplete="nickname" data-tp="nameHint"></label>
+      <button id="create" class="gold" data-t="create"></button>
+      <p id="orCode" data-t="orCode"></p>
+      <div id="online" class="row"><input id="codeIn" maxlength="4" data-tp="tableCode" autocapitalize="characters" autocomplete="off"><button id="join" class="gold" data-t="join"></button></div>
+      <button id="friendsBack" class="flat" data-t="back"></button>
+    </div>
+    <p id="trust" data-t="trust"></p>
     <p id="offline" hidden data-t="offline"></p>
-    <div id="links"><button id="howTo" class="flat" data-t="howTo"></button><button id="install" class="flat" data-t="install" hidden></button></div>
+    <div id="links"><button id="howTo" class="flat" data-t="allRules"></button><button id="install" class="flat" data-t="install" hidden></button></div>
     <p id="iosHint" data-t="iosHint" hidden></p>
     <footer><span data-t="createdBy"></span> <a href="https://www.linkedin.com/in/simone-candido/" target="_blank" rel="noopener">Simone Candido</a></footer>
   </div>
@@ -100,6 +112,7 @@
     </main>
     <div id="rail" role="img"><b class="l" data-t="lowIs"></b><div id="track"></div><b class="r" data-t="highIs"></b></div>
     <div id="me">
+      <div id="coach" role="status" hidden><p id="coachText"></p><button id="coachOff" class="flat" data-ta="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div id="reacts" hidden></div>
       <div id="raise" hidden>
         <output id="amount" for="slider"></output>

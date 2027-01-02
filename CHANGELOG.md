@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- New home screen: it says what the game is and shows a hand in five steps, with the real cards
+- "Try a hand" starts at once, no name needed, and a short guide explains the first hand as you play
+- Playing with friends has its own step: name, new table or code. An invitation still opens straight on "Join"
+
 ## 0.7.2
 
 - Fixed: on the home screen a car stopped for a moment at the bottom before leaving

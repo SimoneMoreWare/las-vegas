@@ -30,6 +30,7 @@ const SHAPE = ['hand', 'board', 'open', 'faces', 'pass', 'unpaired', 'twoWinners
 const CHOICES = { rebuy: [false, true], hand: [3, 4, 5], board: [3, 4, 5, 6], open: [0, 1, 2, 3], limit: ['none', 'pot', 'fixed'], faces: [false, true], twoWinners: [false, true], oneAce: [false, true], pass: [false, true], unpaired: [false, true], grow: [0, 5, 10, 20] };
 let setup;
 try { setup = checkRules(store.get('rules') || { rebuy: false }); } catch { setup = checkRules({ rebuy: false }); }
+const FIRST = checkRules({ rebuy: false });
 const shapeOf = name => ({ ...RULES, ...PRESETS[name] });
 const presetOf = r => Object.keys(PRESETS).find(n => SHAPE.every(k => shapeOf(n)[k] === r[k])) || 'custom';
 const choiceText = (k, x) => k === 'rebuy' ? t('rb_' + x) : k === 'limit' ? t('l_' + x) : k === 'grow' ? (x ? t('every', x) : t('never')) : typeof x === 'boolean' ? t(x ? 'yes' : 'no') : x;
@@ -67,7 +68,7 @@ function setLang(l) {
   document.querySelectorAll('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
   drawOptions(); drawRules(); drawLevels();
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
-  showSound(); showMotion(); showInvite(); if ($('curio').open) showCurio();
+  showSound(); showMotion(); showInvite(); drawDemo(); if ($('curio').open) showCurio();
   if (v) { render(v); refreshStats(true); }
 }
 document.querySelectorAll('[data-lang]').forEach(el => el.onclick = () => { store.set('lang', el.dataset.lang); setLang(el.dataset.lang); });
@@ -163,11 +164,11 @@ function online(seat) {
     close(leave) { closed = true; clearInterval(awake); clearTimeout(retry); es.close(); store.set('seat', null); if (leave) post('leave', seat).catch(() => {}); }
   };
 }
-function solo(name) {
+function solo(name, first) {
   const randInt = n => { const a = new Uint32Array(1), m = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(a); while (a[0] >= m); return a[0] % n; };
   let g, timer;
   const fresh = () => {
-    g = new Game({ randInt, rules: setup, ante: +$('ante').value, stack: +$('stack').value });
+    g = new Game(first ? { randInt, rules: FIRST, ante: 10, stack: 1000 } : { randInt, rules: setup, ante: +$('ante').value, stack: +$('stack').value });
     g.add('me', name); BOT_NAMES.slice(0, 3).forEach((n, i) => g.add('b' + i, n));
     lastHand = heard = null;
   };
@@ -397,6 +398,7 @@ function render(s) {
   setHTML($('info'), `<strong>${esc(me.name)}</strong>${t('chips', num(me.chips))}<br>${pill(me, state)}`);
   drawRail(s, me, wins);
 
+  coach(s, me);
   drawHost(iHost);
   refreshStats();
 
@@ -583,11 +585,53 @@ $('kicks').onclick = e => {
   if (sureId === id) { sureId = null; link.send('kick', { id }); } else { sureId = id; drawHost(true); }
 };
 
+/* ---- The guide: a few words during the very first hand, then never again ---- */
+let guided = false;
+function coach(s, me) {
+  let say = '';
+  const T = TEXT[lang].coach, wins = s.result?.wins || [], up = s.board.filter(Boolean), c = up.at(-1), kept = me.cards.filter(x => !x.gone);
+  if (!guided || s.hand !== 1) say = '';
+  else if (s.phase === 'end') {
+    const tags = wins.flatMap(w => w.tags);
+    say = tags.includes('vegas') ? T.vegas : tags.includes('solo') ? T.solo : wins.some(w => w.tags.includes('max') && w.tags.includes('min')) ? T.both : T.split;
+    store.set('learned', true);
+  } else if (me.folded) say = T.folded;
+  else if (!c) say = T.start(low(kept), high(kept));
+  else say = me.cards.some(x => x.gone && x.r === c.r) ? T.hit(RANK[c.r], kept.length) : T.miss(RANK[c.r], [...new Set([low(kept), high(kept)])].join(' / '));
+  $('coach').hidden = !say; $('coachOff').hidden = s.phase === 'end'; $('game').classList.toggle('guided', !!say); $('game').classList.toggle('done', s.phase === 'end');
+  if ($('coachText').textContent !== say) $('coachText').textContent = say;
+}
+$('coachOff').onclick = () => { guided = false; store.set('learned', true); $('coach').hidden = true; $('game').classList.remove('guided'); };
+
+/* ---- The demo on the home screen: the whole idea of the game in five steps ---- */
+const DEMO = { hand: [{ r: 7, s: 3 }, { r: 13, s: 0 }, { r: 3, s: 1 }], board: [{ r: 7, s: 1 }, { r: 13, s: 2 }, { r: 3, s: 2 }], high: [{ r: 11, s: 2 }, { r: 9, s: 0 }, { r: 8, s: 3 }], low: [{ r: 1, s: 1 }, { r: 2, s: 2 }, { r: 3, s: 3 }] };
+const DEMO_MS = [3600, 3000, 3000, 4200, 5600];
+let demoAt = 0, demoAuto = true, demoTimer;
+$('demoBoard').innerHTML = [...DEMO.board, null, null].map(c => `<div class="card"><div class="back"></div><div class="face${c ? red(c) : ''}">${c ? cardFace(c) : ''}</div></div>`).join('');
+$('demoHand').innerHTML = DEMO.hand.map(c => `<div class="face${red(c)}">${cardFace(c)}</div>`).join('');
+$('dots').innerHTML = DEMO_MS.map((_, i) => `<button data-i="${i}"></button>`).join('');
+function drawDemo() {
+  const k = demoAt;
+  $('demo').dataset.step = k;
+  [...$('demoBoard').children].forEach((el, i) => { el.classList.toggle('up', i < Math.min(k, 3)); el.classList.toggle('hit', i === k - 1 && k < 4); });
+  [...$('demoHand').children].forEach((el, i) => el.classList.toggle('gone', i < k));
+  const side = (cls, cards, n, label) => `<div class="${cls}"><strong>${label}</strong><div>${cards.map(mini).join('')}<b>${n}</b></div><small>${t('demoHalf')}</small></div>`;
+  setHTML($('demoEnd'), side('hi', DEMO.high, high(DEMO.high), t('demoHigh')) + side('lo', DEMO.low, low(DEMO.low), t('demoLow')));
+  $('demoSay').textContent = TEXT[lang].demo[k];
+  [...$('dots').children].forEach((el, i) => { el.setAttribute('aria-label', t('step', i + 1)); el.setAttribute('aria-current', i === k); });
+  clearTimeout(demoTimer);
+  if (demoAuto) demoTimer = setTimeout(nextDemo, DEMO_MS[k]);
+}
+// It waits while nobody can see it.
+function nextDemo() { if (document.hidden || $('home').hidden) return void (demoTimer = setTimeout(nextDemo, 1000)); demoAt = (demoAt + 1) % DEMO_MS.length; drawDemo(); }
+// A tap takes over: from there each step waits for the next tap.
+$('demo').onclick = e => { const i = e.target.closest('#dots button')?.dataset.i; demoAuto = false; demoAt = i ? +i : (demoAt + 1) % DEMO_MS.length; drawDemo(); };
+
 /* ---- Joining and leaving ---- */
 function home(leave) {
   link?.close(leave); link = null; v = null; heard = null; was = null; curio = null; openReacts(false); $('boom').hidden = true; lastHand = null; $('hand')._k = null;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  $('game').hidden = true; $('home').hidden = false; drawRules();
+  $('game').hidden = true; $('home').hidden = false; guided = false; showHome(); drawRules();
 }
 function myName(need) {
   const n = $('name').value.trim();
@@ -609,6 +653,15 @@ function openSetup(alone) {
   $('setupTitle').textContent = t(alone ? 'setupSolo' : 'setupOnline'); $('go').textContent = t(alone ? 'goSolo' : 'go');
   $('setup').showModal(); $('setup').scrollTop = 0;
 }
+let friendsOpen = false;
+function showHome() {
+  const known = !!store.get('learned'), friends = hostUp && (friendsOpen || !!invitedTo());
+  $('try').hidden = known; $('solo').hidden = !known; $('withFriends').hidden = !hostUp; $('withFriends').classList.toggle('gold', known);
+  $('choose').hidden = friends; $('friends').hidden = !friends; $('home').classList.toggle('form', friends && !invitedTo());
+}
+$('try').onclick = () => { guided = true; link = solo(myName(false), true); };
+$('withFriends').onclick = () => { friendsOpen = true; showHome(); $('friends').scrollIntoView({ block: 'nearest' }); if (!$('name').value) $('name').focus(); };
+$('friendsBack').onclick = () => { friendsOpen = false; if (invitedTo()) { history.replaceState(null, '', location.pathname); $('codeIn').value = ''; } showInvite(); };
 $('create').onclick = () => openSetup(false);
 $('solo').onclick = () => openSetup(true);
 $('go').onclick = e => forSolo ? ($('setup').close(), link = solo(myName(false))) : enter(e.target, 'create', { ante: +$('ante').value, stack: +$('stack').value, rules: setup });
@@ -639,7 +692,7 @@ let hostUp = false;
 const invitedTo = () => { const c = location.hash.slice(1).toUpperCase(); return /^[A-Z]{4}$/.test(c) ? c : ''; };
 function showInvite() {
   const c = hostUp && invitedTo();
-  $('home').classList.toggle('invited', !!c); $('invite').hidden = !c; $('invite').textContent = c ? t('invited', c) : '';
+  $('home').classList.toggle('invited', !!c); $('invite').hidden = !c; $('invite').textContent = c ? t('invited', c) : ''; showHome();
 }
 const fillCode = () => { if (invitedTo()) $('codeIn').value = invitedTo(); showInvite(); };
 setLang(lang);
@@ -650,7 +703,7 @@ $('codeIn').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
 (async () => {
   let ok = false;
   try { ok = (await (await fetch('api/ping')).json()).lasvegas === true; } catch {}
-  $('online').hidden = $('create').hidden = !ok; $('offline').hidden = ok;
+  $('offline').hidden = ok;
   hostUp = ok; showInvite();
   $('iosHint').hidden = !(ok && !installed && /iPhone|iPad/.test(navigator.userAgent));
   const seat = store.get('seat'), c = $('codeIn').value;
