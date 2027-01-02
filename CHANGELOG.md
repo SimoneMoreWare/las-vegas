@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- Nobody can remove another player any more, not even the host
+- The computer plays for whoever is missing: after 12 seconds without a connection, or two turns in a row that run out. They take over again as soon as they are back
+- Leaving no longer breaks the game: the computer finishes the hand, or the whole tournament. What it wins is not counted for the player who left
+- During a tournament the ante is fixed and computer players stay to the end
+- One break per hand, and if the host does not deal or resume within 20 seconds anyone can
+- Reactions can be turned off, and nobody can send more than five in ten seconds
+
 ## 0.10.2
 
 - A removed player now plays the current hand to its end, so the host cannot win a pot by removing someone

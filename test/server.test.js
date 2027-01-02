@@ -2,7 +2,7 @@ const test = require('node:test'), assert = require('node:assert'), { spawn } = 
 const PORT = 3911, URL_ = `http://127.0.0.1:${PORT}`;
 let child;
 test.before(async () => {
-  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5, GOODBYE_MS: 5 }, stdio: ['ignore', 'pipe', 'inherit'] });
+  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5 }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok, no) => { child.stdout.once('data', ok); child.once('exit', no); });
 });
 test.after(() => child.kill());
@@ -47,26 +47,23 @@ test('manifest and icons are served, other files are not', async () => {
   for (const f of ['style.css', 'text.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'preview.jpg']) assert.equal((await fetch(`${URL_}/${f}`)).status, 200);
   for (const f of ['server.js', '../server.js', 'package.json']) assert.equal((await fetch(`${URL_}/${f}`)).status, 404);
 });
-test('only the host can pause, change the ante and remove players', async () => {
+test('only the host can pause or change the ante, and nobody can remove a person', async () => {
   const host = await post('create', table, '7.7.7.7'), bob = await post('join', { name: 'Bob', code: host.code }, '7.7.7.8');
   const open = async seat => { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }), s = { text: '', stop }; (async () => { for await (const c of r.body) s.text += Buffer.from(c); s.ended = true; })().catch(() => {}); return s; };
   const wait = () => new Promise(r => setTimeout(r, 80));
   const a = await open(host), b = await open(bob); await wait();
   const last = s => JSON.parse(s.text.trim().split('\n\n').filter(x => x.startsWith('data: ')).at(-1).slice(6));
   const ids = last(a).players.map(p => p.id);
-  for (const [n, x] of [['pause', { on: true }], ['ante', { ante: 20 }], ['kick', { id: ids[0] }], ['start', {}]]) assert.equal((await post(n, { ...bob, ...x })).status, 403);
+  for (const [n, x] of [['pause', { on: true }], ['ante', { ante: 20 }], ['unbot', { id: ids[0] }], ['start', {}]]) assert.equal((await post(n, { ...bob, ...x })).status, 403);
   await post('start', host); await post('pause', { ...host, on: true }); await wait();
   const v = last(a), turn = v.turn === ids[0] ? host : bob;
   assert.equal(v.paused, true); assert.equal(v.left, null);
   assert.equal((await post('act', { ...turn, type: 'check', seq: v.turnSeq })).error, 'paused');
   await post('pause', { ...host, on: false }); await wait(); assert.ok(last(a).left > 44000);
   assert.equal((await post('act', { ...turn, type: 'check', seq: v.turnSeq })).status, 200);
-  assert.equal((await post('kick', { ...host, id: ids[0] })).status, 400);
-  assert.equal((await post('kick', { ...host, id: ids[1] })).status, 200); await wait();
-  assert.doesNotMatch(b.text, /event: kicked/); // the hand goes on first
-  for (const seat of [host, bob]) await post('act', { ...seat, seq: last(b).turnSeq, type: 'fold' }); await wait();
-  assert.match(b.text, /event: kicked/); assert.ok(b.ended); assert.equal((await post('check', bob)).status, 404);
-  assert.equal(last(a).phase, 'end'); assert.equal((await post('stats', host)).scores.length, 2);
+  assert.equal((await post('pause', { ...host, on: true })).error, 'one_pause');
+  for (const id of ids) assert.equal((await post('unbot', { ...host, id })).status, 400); // nobody can remove a person
+  assert.equal((await post('check', bob)).status, 200); b.stop.abort();
   a.stop.abort();
 });
 test('one person can play a whole tournament with computer players, and stays the host', async () => {
@@ -93,7 +90,7 @@ test('one person can play a whole tournament with computer players, and stays th
 test('computer players can be removed and get new chips when rebuys are allowed', async () => {
   const host = await post('create', { ...table, rules: { rebuy: true } }, '9.9.9.9'); await post('bot', { ...host, level: 'normal' });
   const bot = (await post('stats', host)).scores.find(p => p.name !== 'Ann');
-  assert.equal((await post('kick', { ...host, id: bot.id })).status, 200); assert.equal((await post('stats', host)).scores.length, 1);
+  assert.equal((await post('unbot', { ...host, id: bot.id })).status, 200); assert.equal((await post('stats', host)).scores.length, 1);
   for (let i = 0; i < 9; i++) await post('bot', { ...host, level: 'easy' });
   assert.equal((await post('bot', { ...host, level: 'easy' })).error, 'table_full');
   assert.equal(new Set((await post('stats', host)).scores.map(p => p.name)).size, 10);

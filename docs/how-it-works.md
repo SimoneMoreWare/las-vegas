@@ -93,8 +93,15 @@ for B and C. If nobody matched the last part of a bet, it goes back. Chips are w
 out one by one, so none appear or vanish.
 
 **Dropped connections.** Phones lock and change network. The seat belongs to a random token saved on the phone, not
-to the connection, so the page can open a new stream and take the same seat. Turns last 45 seconds, cut to 12 if the
-player is disconnected. When time is up the server checks if that is free, otherwise it folds.
+to the connection, so the page can open a new stream and take the same seat. Turns last 45 seconds.
+When time is up the server checks if that is free, otherwise it folds.
+
+**The computer stands in.** After 12 seconds without a connection, or two turns in a row that run out, the server plays
+that seat with the normal computer player, which sees only what the seat itself could see. Reconnecting, or pressing
+"I am back", gives the seat back at once. Whoever leaves for good is replaced until the hand ends, or until the
+tournament ends. Their result is closed when they leave, with the chips already bet counted as lost: what the computer
+wins or loses afterwards is scored apart, so the scores still add up to zero. Without a tournament, a seat is freed
+after 10 minutes away.
 
 **An ace worth 1 or 11, but not both** (table option). Whoever would win high and low with the same ace must give up
 one. The engine tries both values and keeps the one that pays that player more. An ace keeps one value across all
@@ -129,13 +136,14 @@ counted exactly, going through every combination of ranks still to come and reme
 - **Input**: requests over 2,000 characters are refused, rules and bets are checked again on the server, and names are
   escaped before they are shown, so a name cannot inject code into other people's page (XSS).
 - **Files**: the server only serves a fixed list, so asking for `../` leads nowhere.
-- **Uninvited players**: the host can remove a player, lock the table, or change its code. Seats are recognised by their
-  own key, so a phone that was offline during the change still comes back.
+- **Uninvited players**: the host can lock the table or change its code. Seats are recognised by their own key, so a
+  phone that was offline during the change still comes back.
 - **Who is the host**: whoever made the table. Every host command is checked against the seat's key. If the host is away
-  for 30 seconds the first connected player takes over, and the maker gets the role back on return. Nobody can remove the
-  maker until they have been away for 5 minutes.
-- **Removing a player never wins chips**: whoever is removed plays the current hand to its end. The last two
-  in a tournament cannot be removed, unless they have been away for 5 minutes.
+  for 30 seconds the first connected player takes over, and the maker gets the role back on return.
+- **The host has no power over people**: there is no command to remove a person, so it cannot be abused, for example
+  against whoever is winning. In a tournament the ante cannot be changed and computer players cannot be removed either.
+  Breaks are limited to one per hand, and after 20 seconds without the host anyone can deal or resume.
+- **Reactions**: a fixed set, no free text, five in ten seconds at most, and each player can hide them.
 - **Browser rules**: a Content-Security-Policy lets the page load only our own files, so even an injected script would not
   run. Other sites cannot show the game in a frame or create tables through a visitor's browser.
 - **Flooding**: per address, 300 requests in 10 seconds and 60 open streams; per seat, 4 streams. A phone that stops

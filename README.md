@@ -60,7 +60,8 @@ You can also set every rule yourself when you create a table:
 - bets limited to the pot, or to one ante at a time
 - without chips you are out and the last one left wins (the ante can rise), or you can get more
 
-The host can add computer players, easy or normal, at any time, remove a player, lock the table or change its code.
+The host can add computer players, easy or normal, lock the table or change its code, but cannot remove people.
+If someone goes missing or leaves, the computer plays for them.
 
 ## For developers
 

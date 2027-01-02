@@ -68,7 +68,7 @@ function setLang(l) {
   document.querySelectorAll('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
   drawOptions(); drawRules(); drawLevels();
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', el.dataset.lang === l));
-  showSound(); showMotion(); showInvite(); drawDemo(); if ($('curio').open) showCurio();
+  showSound(); showReacts(); showMotion(); showInvite(); drawDemo(); if ($('curio').open) showCurio();
   if (v) { render(v); refreshStats(true); }
 }
 document.querySelectorAll('[data-lang]').forEach(el => el.onclick = () => { store.set('lang', el.dataset.lang); setLang(el.dataset.lang); });
@@ -112,6 +112,9 @@ function soundsFor(s) {
   if (s.options && !s.paused && now.seq !== was.seq) play('turn');
 }
 function showSound() { $('sound').setAttribute('aria-pressed', soundOn); $('soundText').textContent = t(soundOn ? 'soundOn' : 'soundOff'); }
+let reactsOn = store.get('reacts') !== false;
+function showReacts() { $('reactsSet').setAttribute('aria-pressed', reactsOn); $('reactsText').textContent = t(reactsOn ? 'reactsOn' : 'reactsOff'); }
+$('reactsSet').onclick = () => { reactsOn = !reactsOn; store.set('reacts', reactsOn); showReacts(); };
 $('sound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); showSound(); play('pop'); };
 
 /* ---- Reactions ---- */
@@ -145,7 +148,6 @@ function online(seat) {
     let quiet; // the server writes at least every 20 seconds
     const alive = () => { clearTimeout(quiet); quiet = setTimeout(() => stop.abort(), 50000); };
     const state = s => {
-      if (s.leaving.includes(s.me) && !v?.leaving.includes(s.me)) toast(t('youLeave'));
       if (v?.host && v.host !== s.me && s.host === s.me) toast(t('hostNow'));
       if (s.code !== seat.code) { // the host changed it
         if (location.hash.slice(1).toUpperCase() === seat.code) history.replaceState(null, '', location.pathname);
@@ -153,7 +155,7 @@ function online(seat) {
       }
       render(s);
     };
-    const got = { message: state, kicked: () => { home(); toast(t('err_kicked')); }, react: popReaction };
+    const got = { message: state, stood: () => toast(t('stood')), react: k => { if (reactsOn) popReaction(k); } };
     (async () => {
       alive();
       // Not EventSource: it can only put the seat's key in the address, where logs would keep it.
@@ -366,12 +368,12 @@ function render(s) {
   $('foes').style.setProperty('--cols', n <= 3 ? Math.max(1, n) : n === 4 ? 4 : Math.ceil(n / 2)); $('foes').style.setProperty('--all', Math.max(1, n));
   setHTML($('foes'), foes.map((p, k) => {
     const open = end && s.result.showdown && p.inHand && !p.folded, kept = p.cards.filter(c => c && !c.gone), out = !s.rules.rebuy && !p.chips && (end || !p.inHand);
-    const state = !p.connected ? t('offlineP') : won(p.id) ? '+' + num(paid(p.id)) : out ? t('out') : open ? (kept.length ? [...new Set(totals(s, p, kept))].join(' / ') : 'Las Vegas!')
-      : p.chose ? t('chose') : p.last ? t('did_' + p.last) + (p.bet ? ' ' + num(p.bet) : '') : !p.inHand && !lobby ? t('waiting') : p.id === s.dealer && !lobby ? t('dealer') : '';
+    const state = !p.connected && !p.auto ? t('offlineP') : won(p.id) ? '+' + num(paid(p.id)) : out ? t('out') : open ? (kept.length ? [...new Set(totals(s, p, kept))].join(' / ') : 'Las Vegas!')
+      : p.chose ? t('chose') : p.auto && !p.last ? t('autoP') : p.last ? t('did_' + p.last) + (p.bet ? ' ' + num(p.bet) : '') : !p.inHand && !lobby ? t('waiting') : p.id === s.dealer && !lobby ? t('dealer') : '';
     const mid = n > 1 ? Math.abs(k - (n - 1) / 2) / ((n - 1) / 2) : 0;
-    return `<div data-pid="${esc(p.id)}" style="--dip:${n > 2 && n < 5 ? Math.round(mid * mid * 10) : 0}px" class="foe${p.folded || !p.connected || (!p.inHand && !lobby) ? ' out' : ''}${p.id === s.turn ? ' turn' : ''}${won(p.id) ? ' won' : ''}${state ? ' has' : ''}">
+    return `<div data-pid="${esc(p.id)}" style="--dip:${n > 2 && n < 5 ? Math.round(mid * mid * 10) : 0}px" class="foe${p.folded || !p.connected && !p.auto || (!p.inHand && !lobby) ? ' out' : ''}${p.id === s.turn ? ' turn' : ''}${won(p.id) ? ' won' : ''}${state ? ' has' : ''}">
       <div class="who">${ava(p.name)}<div class="minis n${p.cards.length}${open ? ' show' : ''}">${p.cards.map(mini).join('')}</div></div>
-      <strong>${esc(p.name)}${p.bot && !s.solo ? PC : ''}</strong><span class="money">${t('chips', num(p.chips))}</span>${pill(p, state)}</div>`;
+      <strong>${esc(p.name)}${(p.bot || p.auto) && !s.solo ? PC : ''}</strong><span class="money">${t('chips', num(p.chips))}</span>${pill(p, state)}</div>`;
   }).join(''));
 
   /* the middle */
@@ -391,10 +393,11 @@ function render(s) {
   rollPot(lobby ? s.ante : s.pot, lobby ? t('ante') : t('pot'));
 
   const host = s.players.find(p => p.id === s.host), iHost = s.me === s.host;
-  const able = s.players.filter(p => p.connected && p.chips > 0).length, turnP = s.players.find(p => p.id === s.turn);
+  const able = s.players.filter(p => (p.connected || p.auto) && p.chips > 0).length, turnP = s.players.find(p => p.id === s.turn);
   const nameOf = id => esc(s.players.find(p => p.id === id)?.name);
   let msg = '';
-  if (s.paused) msg = `<p class="big">${t('onBreak')}</p>`;
+  if (me.auto && !s.paused) msg = `<p class="big">${t('autoYou')}</p>`;
+  else if (s.paused) msg = `<p class="big">${t('onBreak')}</p>`;
   else if (lobby) msg = `<p>${TEXT[lang].sum(s.rules)}</p>` + (s.locked && able < 2 ? `<p>${t('lockedNow')}</p>` : able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}${iHost ? ' ' + t('orBots') : ''}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`);
   else if (s.phase === 'pass') {
     const to = s.passing, two = to && to.next === to.prev, line = (id, k) => `<p>${t('passTo', nameOf(id))} <em>${picks[k] == null ? t('tapCard') : cardName(me.cards[picks[k]])}</em></p>`;
@@ -443,21 +446,23 @@ function drawActs(me, iHost, able, host) {
   const s = v, o = s.paused ? null : s.options, up = t(s.curBet ? 'raise' : 'bet');
   const b = (k, label, c = '', key = '', off = false) => `<button data-a="${k}" class="${c}"${off ? ' disabled' : ''}>${label}${key ? `<kbd aria-hidden="true">${key}</kbd>` : ''}</button>`, note = x => `<span>${x}</span>`;
   let h = '';
-  if (s.paused) h = iHost ? b('resume', t('resume'), 'gold') : note(t('waitResume', esc(host.name)));
+  const lead = iHost || s.anyone;
+  if (s.paused) h = lead ? b('resume', t('resume'), 'gold') : note(t('waitResume', esc(host.name)));
+  else if (me.auto) h = b('iam', t('iam'), 'gold');
   else if (s.passing) h = b('pass', t('passBtn'), 'gold', '', picks.length < 2);
   else if (o && !$('raise').hidden) h = b('back', t('back'), '', 'Esc') + b('raise', up, 'coral', '↵');
   else if (o) h = b('fold', t('fold'), '', 'F') + (o.toCall ? b('call', t('call', num(o.toCall)), 'gold', 'C') : b('check', 'Check', 'gold', 'C')) + (!o.canRaise ? '' : o.minTo === o.maxTo ? b('only', o.maxTo === o.all ? 'All-in' : `${up} ${num(o.maxTo)}`, 'coral', 'R') : b('open', up, 'coral', 'R'));
   else if (s.phase === 'lobby' || s.phase === 'end') {
     const again = s.champion || s.solo && !me.chips && !s.rules.rebuy;
-    if (again) h = iHost ? b('restart', t('restart'), 'gold', 'N') : note(t('waitRestart', esc(host.name)));
+    if (again) h = lead ? b('restart', t('restart'), 'gold', 'N') : note(t('waitRestart', esc(host.name)));
     else if (!me.chips && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
-    else if (iHost) h = (s.phase === 'lobby' && !s.solo && s.players.length < s.seats ? b('bot', t('addBot')) : '') + b('start', s.phase === 'lobby' ? t('deal') : t('nextHand'), 'gold', 'N', able < 2 && !s.solo);
+    else if (lead) h = (iHost && s.phase === 'lobby' && !s.solo && s.players.length < s.seats ? b('bot', t('addBot')) : '') + b('start', s.phase === 'lobby' ? t('deal') : t('nextHand'), 'gold', 'N', able < 2 && !s.solo);
     else h = note(t('deals', esc(host.name)));
     if (s.phase === 'end' && curio?.hand === s.hand) h = b('curio', t('curio'), '', 'O') + h;
   } else if (!me.chips && !me.inHand && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
   setHTML($('acts'), h);
 }
-const redrawActs = () => { const s = v; drawActs(s.players.find(p => p.id === s.me), s.me === s.host, s.players.filter(p => p.connected && p.chips > 0).length, s.players.find(p => p.id === s.host)); };
+const redrawActs = () => { const s = v; drawActs(s.players.find(p => p.id === s.me), s.me === s.host, s.players.filter(p => (p.connected || p.auto) && p.chips > 0).length, s.players.find(p => p.id === s.host)); };
 function setAmount(x) {
   const o = v.options;
   x = Math.round(Math.max(o.minTo, Math.min(o.maxTo, x)));
@@ -479,6 +484,7 @@ $('acts').onclick = e => {
   if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; $('presets').lastElementChild.textContent = o.maxTo === o.all ? 'All-in' : t('max'); raiseSeq = v.turnSeq; $('raise').hidden = false; setAmount(o.minTo); if (matchMedia('(hover:hover)').matches) $('slider').focus(); return redrawActs(); }
   if (a === 'curio') return showCurio();
   if (a === 'back') { $('raise').hidden = true; return redrawActs(); }
+  if (a === 'iam') return link.send('back');
   if (a === 'resume') return link.send('pause', { on: false });
   if (a === 'start' || a === 'rebuy' || a === 'restart') return link.send(a);
   if (a === 'bot') return link.send('bot', { level });
@@ -585,7 +591,6 @@ $('curioBtn').onclick = () => { $('menu').close(); showCurio(); };
 $('curioOk').onclick = () => $('curio').close();
 
 /* ---- Host controls ---- */
-let sureId = null;
 function drawHost(iHost) {
   const s = v, on = iHost && !s.solo;
   $('hostBtn').hidden = !on;
@@ -593,12 +598,14 @@ function drawHost(iHost) {
   $('pauseBtn').textContent = t(s.paused ? 'resume' : 'pause');
   $('lockBtn').textContent = t(s.locked ? 'unlock' : 'lock');
   setHTML($('doorNote'), t(s.locked ? 'lockedIs' : 'openIs', `<b>${esc(s.code)}</b>`));
-  $('anteNote').textContent = s.nextAnte ? t('anteNext', num(s.nextAnte)) : t('anteIs', num(s.ante));
-  setHTML($('kicks'), s.players.filter(p => p.id !== s.me).map(p => `<div><span>${esc(p.name)}${p.bot ? PC : ''}${p.connected || p.left ? '' : ` (${t('offlineP').toLowerCase()})`}</span>${p.left || s.leaving.includes(p.id) || s.keep.includes(p.id) ? `<small>${t(s.keep.includes(p.id) ? p.id === s.owner ? 'maker' : 'inCup' : 'leaving')}</small>` : `<button data-id="${esc(p.id)}" class="${p.id === sureId ? 'coral' : ''}">${t(p.id === sureId ? 'sure' : 'remove')}</button>`}</div>`).join('') || t('alone'));
+  $('anteOk').disabled = $('newAnte').disabled = s.cup;
+  $('anteNote').textContent = s.cup ? t('anteFixed', num(s.ante)) : s.nextAnte ? t('anteNext', num(s.nextAnte)) : t('anteIs', num(s.ante));
+  setHTML($('kicks'), s.players.filter(p => p.bot).map(p => `<div><span>${esc(p.name)}${PC}</span>${s.cup ? '' : `<button data-id="${esc(p.id)}">${t('remove')}</button>`}</div>`).join(''));
+  $('botNote').textContent = s.cup && s.players.some(p => p.bot) ? t('botsStay') : '';
 }
 $('hostBtn').onclick = () => {
   $('menu').close();
-  sureId = null; drawHost(true);
+  drawHost(true);
   const now = v.nextAnte || v.ante, all = [...new Set([5, 10, 20, 50, 100, 200, 500, 1000, now])].filter(n => n * 5 <= v.stack).sort((a, b) => a - b);
   $('newAnte').innerHTML = all.map(n => `<option value="${n}"${n === now ? ' selected' : ''}>${num(n)}</option>`).join('');
   $('hostBox').showModal();
@@ -611,7 +618,7 @@ $('botAdd').onclick = () => link.send('bot', { level });
 $('anteOk').onclick = () => link.send('ante', { ante: +$('newAnte').value });
 $('kicks').onclick = e => {
   const id = e.target.closest('button')?.dataset.id; if (!id) return;
-  if (sureId === id) { sureId = null; link.send('kick', { id }); } else { sureId = id; drawHost(true); }
+  link.send('unbot', { id });
 };
 
 /* ---- The guide: a few words during the very first hand, then never again ---- */

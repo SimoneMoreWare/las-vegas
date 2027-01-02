@@ -4,7 +4,7 @@ const { Game, botMove, botPass } = require('../public/engine.js');
 const PORT = 3912, URL_ = `http://127.0.0.1:${PORT}`, table = { name: 'Ann', ante: 10, stack: 1000 };
 let child, errors = '';
 test.before(async () => {
-  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5, MAX_ROOMS: 30, HOST_AWAY_MS: 300, OWNER_AWAY_MS: 900, GOODBYE_MS: 60 }, stdio: ['ignore', 'pipe', 'pipe'] });
+  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5, MAX_ROOMS: 30, HOST_AWAY_MS: 300, AWAY_MS: 150, TURN_MS: 400, LEAD_MS: 500, SEAT_MS: 900 }, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stderr.on('data', d => errors += d);
   await new Promise((ok, no) => { child.stdout.once('data', ok); child.once('exit', no); });
 });
@@ -46,7 +46,7 @@ test('hostile input gets a clean refusal and never breaks the server', async () 
   const values = [null, true, -1, 1e99, '__proto__', 'constructor', [], {}, ['a'], { toString: 1 }, { length: 1e9 }, '<img src=x onerror=1>', 0.1, '1e3'];
   const keys = ['name', 'ante', 'stack', 'rules', 'code', 'token', 'kind', 'type', 'to', 'pick', 'seq', 'on', 'id', 'level'];
   const seat = await post('create', table, '1.0.0.1'), full = { ...table, ...seat, seq: 1 }; delete full.status;
-  for (const name of ['create', 'join', 'stream', 'react', 'check', 'act', 'restart', 'start', 'bot', 'pause', 'lock', 'recode', 'ante', 'kick', 'stats', 'rebuy'])
+  for (const name of ['create', 'join', 'stream', 'react', 'check', 'act', 'restart', 'start', 'bot', 'pause', 'lock', 'recode', 'ante', 'unbot', 'back', 'stats', 'rebuy'])
     await Promise.all(keys.flatMap((k, i) => values.map(async (v, j) => {
       const r = await call(name, { ...full, [k]: v }, `2.${name.length}.${i}.${j}`); assert.notEqual(r.status, 500, `${name} ${k} ${JSON.stringify(v)}`); await r.body.cancel();
     })));
@@ -84,59 +84,77 @@ test('empty tables cannot fill the server, and open ones are not pushed out', as
   for (let i = 0; i < 80; i++) assert.equal((await post('create', table, `7.0.${i}.1`)).status, 200);
   assert.equal((await post('check', seat)).status, 200); stop.abort();
 });
-test('a removed player cannot come back to a locked table or with the old code', async () => {
-  const host = await post('create', table, '8.0.0.1'), bob = await post('join', { name: 'Bob', code: host.code }, '8.0.0.2'), eve = await post('join', { name: 'Eve', code: host.code }, '8.0.0.3');
-  const last = async seat => { const from = (await call('stream', seat, '8.0.0.9')).body.getReader(), { value } = await from.read(); await from.cancel(); return JSON.parse(Buffer.from(value).toString().split('\n')[0].slice(6)); };
-  const hostKeeps = await call('stream', host, '8.0.0.1'); hostKeeps.body.pipeTo(new WritableStream()).catch(() => {});
+const open = async seat => {
+  const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }), o = { text: '', cut: () => stop.abort() };
+  (async () => { for await (const c of r.body) { const x = Buffer.from(c).toString(); o.text += x; for (const l of x.split('\n')) if (l.startsWith('data: {"rules')) o.s = JSON.parse(l.slice(6)); } })().catch(() => {});
+  await wait(40); return o;
+};
+const until = async (f, ms = 4000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(10)) if (f()) return true; return false; };
+const named = (o, name) => o.s.players.find(p => p.name === name), hostOf = o => o.s.players.find(p => p.id === o.s.host)?.name;
+const move = (seat, o) => post('act', { ...seat, seq: o.s.turnSeq, type: o.s.options?.toCall ? 'call' : 'check' });
+
+test('a locked table and a new code keep strangers out, and everyone seated in', async () => {
+  const ann = await post('create', table, '8.0.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '8.0.0.2'), a = await open(ann);
+  assert.equal(a.s.paused, false); assert.equal(a.s.locked, false);
   for (const n of ['lock', 'recode']) assert.equal((await post(n, { ...bob, on: true })).status, 403);
-  await post('kick', { ...host, id: (await last(host)).players.find(p => p.name === 'Eve').id });
-  assert.equal((await post('check', eve)).status, 404);
-  await post('lock', { ...host, on: true });
-  assert.deepEqual(await post('join', { name: 'Eve', code: host.code }, '8.0.0.3'), { status: 403, error: 'locked' });
-  assert.equal((await post('check', bob)).status, 200);
-  await post('recode', host); await post('lock', { ...host, on: false });
-  assert.equal((await post('join', { name: 'Eve', code: host.code }, '8.0.0.3')).error, 'no_table');
-  const s = await last(bob); // Bob still holds the old code
-  assert.notEqual(s.code, host.code); assert.equal(s.locked, false); assert.deepEqual(s.players.map(p => p.name), ['Ann', 'Bob']);
-  assert.equal((await post('join', { name: 'Dan', code: s.code }, '8.0.0.4')).status, 200);
+  await post('lock', { ...ann, on: true });
+  assert.deepEqual(await post('join', { name: 'Eve', code: ann.code }, '8.0.0.3'), { status: 403, error: 'locked' });
+  await post('recode', ann); await post('lock', { ...ann, on: false });
+  assert.equal((await post('join', { name: 'Eve', code: ann.code }, '8.0.0.3')).error, 'no_table');
+  const b = await open(bob); // Bob still holds the old code
+  assert.notEqual(b.s.code, ann.code); assert.deepEqual(b.s.players.map(p => p.name), ['Ann', 'Bob']);
+  assert.equal((await post('join', { name: 'Dan', code: b.s.code }, '8.0.0.4')).status, 200); a.cut(); b.cut();
 });
 test('the host role survives a short drop, passes on after a long one, and returns to the maker', async () => {
-  const open = async seat => { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }), o = { cut: () => stop.abort() }; (async () => { for await (const c of r.body) for (const l of Buffer.from(c).toString().split('\n')) if (l.startsWith('data: {')) o.s = JSON.parse(l.slice(6)); })().catch(() => {}); await wait(60); return o; };
-  const ann = await post('create', table, '9.0.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.0.0.2');
-  const b = await open(bob), host = () => b.s.players.find(p => p.id === b.s.host).name;
-  assert.equal(host(), 'Ann'); // just made, page still opening
-  let a = await open(ann); const id = a.s.me;
-  a.cut(); await wait(80); assert.equal(host(), 'Ann');
-  a = await open(ann); a.cut(); await wait(450); assert.equal(host(), 'Bob');
-  assert.equal((await post('kick', { ...bob, id })).status, 400);
-  a = await open(ann); assert.equal(host(), 'Ann'); assert.equal((await post('pause', { ...bob, on: true })).status, 403);
-  a.cut(); await wait(1000); assert.deepEqual(b.s.keep, []); assert.equal((await post('kick', { ...bob, id })).status, 200); await wait(30); assert.equal(host(), 'Bob');
-  b.cut();
-  const cat = await post('create', table, '9.0.0.3'), dan = await post('join', { name: 'Dan', code: cat.code }, '9.0.0.4'), d = await open(dan);
-  await post('leave', cat); await wait(30); assert.equal(d.s.players.find(p => p.id === d.s.host).name, 'Dan'); d.cut();
+  const ann = await post('create', table, '9.0.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.0.0.2'), b = await open(bob);
+  assert.equal(hostOf(b), 'Ann');
+  let a = await open(ann); a.cut(); await wait(60); assert.equal(hostOf(b), 'Ann');
+  a = await open(ann); a.cut(); await wait(420); assert.equal(hostOf(b), 'Bob');
+  a = await open(ann); assert.equal(hostOf(b), 'Ann'); assert.equal((await post('pause', { ...bob, on: true })).status, 403);
+  await post('leave', ann); await wait(30); assert.equal(hostOf(b), 'Bob'); b.cut();
 });
-test('removing a player never wins the host a pot or a tournament', async () => {
-  const open = async seat => { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }), o = { cut: () => stop.abort() }; (async () => { for await (const c of r.body) { o.text = (o.text || '') + Buffer.from(c); for (const l of Buffer.from(c).toString().split('\n')) if (l.startsWith('data: {')) o.s = JSON.parse(l.slice(6)); } })().catch(() => {}); await wait(60); return o; };
-  for (const rebuy of [true, false]) {
-    const ann = await post('create', { ...table, rules: { rebuy } }, '9.1.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.1.0.2');
-    const a = await open(ann), b = await open(bob), id = b.s.me, play = async () => { for (let i = 0; i < 60 && a.s.phase !== 'end'; i++) { const who = a.s.turn === a.s.me ? [ann, a] : [bob, b]; if (a.s.phase === 'bet') await post('act', { ...who[0], seq: a.s.turnSeq, type: who[1].s.options?.toCall ? 'call' : 'check' }); await wait(12); } };
-    await post('start', ann); await wait(30);
-    const r = await post('kick', { ...ann, id });
-    if (!rebuy) { assert.equal(r.status, 400); b.cut(); await wait(1000); assert.equal((await post('kick', { ...ann, id })).status, 200); a.cut(); continue; }
-    assert.equal(r.status, 200); await wait(30);
-    assert.equal(a.s.phase, 'bet'); assert.deepEqual(b.s.leaving, [id]); assert.equal(a.s.players.find(p => p.id === id).folded, false);
-    await play(); assert.equal(b.s.phase, 'end'); await wait(120);
-    assert.equal(a.s.phase, 'end'); assert.match(b.text, /event: kicked/); assert.equal((await post('check', bob)).status, 404);
-    assert.ok(a.s.result.showdown, 'the hand was played to the end'); a.cut();
-  }
+test('the computer plays for a missing player, who takes over again on return', async () => {
+  const ann = await post('create', { ...table, rules: { rebuy: false } }, '9.1.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.1.0.2');
+  const a = await open(ann); let b = await open(bob); await post('start', ann); await wait(30); b.cut();
+  const play = async () => { for (const t = Date.now(); a.s.phase !== 'end' && Date.now() - t < 5000; await wait(8)) if (a.s.options) await move(ann, a); };
+  await play(); assert.equal(a.s.phase, 'end'); assert.equal(named(a, 'Bob').auto, true);
+  const hand = a.s.hand; assert.equal((await post('start', ann)).status, 200); await wait(30); // dealt in, though away
+  assert.ok(a.s.hand > hand); assert.equal(named(a, 'Bob').inHand, true);
+  b = await open(bob); assert.match(b.text, /event: stood/); assert.equal(named(a, 'Bob').auto, false); a.cut(); b.cut();
 });
-test('in a tournament a troublemaker can be removed, the last rival cannot', async () => {
-  const ann = await post('create', { ...table, rules: { rebuy: false } }, '9.2.0.1'), seats = [ann], ids = [];
-  for (const name of ['Bob', 'Cat']) seats.push(await post('join', { name, code: ann.code }, '9.2.0.2'));
-  const stops = [];
-  for (const s of seats) { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(s), signal: stop.signal }), from = r.body.getReader(); ids.push(JSON.parse(Buffer.from((await from.read()).value).toString().split('\n')[0].slice(6)).me); (async () => { while (!(await from.read()).done); })().catch(() => {}); stops.push(stop); }
-  assert.equal((await post('start', ann)).status, 200);
-  assert.equal((await post('kick', { ...ann, id: ids[1] })).status, 200);
-  assert.equal((await post('kick', { ...ann, id: ids[2] })).status, 400);
-  stops.forEach(s => s.abort());
+test('someone who lets two turns run out is replaced until they say they are back', async () => {
+  const ann = await post('create', { ...table, rules: { rebuy: false } }, '9.2.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.2.0.2'), a = await open(ann), b = await open(bob);
+  const t = Date.now(); await post('start', ann);
+  while (!named(a, 'Bob').auto && Date.now() - t < 9000) { if (a.s.options) await move(ann, a); else if (a.s.phase === 'end') await post('start', ann); await wait(8); }
+  assert.equal(named(b, 'Bob').auto, true); assert.equal(named(b, 'Bob').connected, true);
+  await post('back', bob); await wait(30); assert.equal(named(a, 'Bob').auto, false); a.cut(); b.cut();
+});
+test('leaving a tournament hands the seat to the computer, without touching the result of who left', async () => {
+  const ann = await post('create', { ...table, rules: { rebuy: false } }, '9.3.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.3.0.2'), a = await open(ann), b = await open(bob);
+  await post('start', ann); await wait(30); await post('leave', bob); await wait(20);
+  assert.equal(named(a, 'Bob').bot, 'normal'); assert.equal(a.s.champion, null); assert.equal((await post('check', bob)).status, 404);
+  assert.equal((await post('unbot', { ...ann, id: named(a, 'Bob').id })).status, 400); // a rival cannot be removed
+  assert.equal((await post('ante', { ...ann, ante: 200 })).error, 'ante_fixed');
+  for (const t = Date.now(); a.s.phase !== 'end' && Date.now() - t < 5000; await wait(8)) if (a.s.options) await move(ann, a);
+  const { scores } = await post('stats', ann), left = scores.find(p => p.left);
+  assert.equal(left.name, 'Bob'); assert.equal(left.net, -table.ante); // the ante is lost, what the computer wins is not theirs
+  assert.equal(scores.reduce((x, p) => x + p.net, 0), 0); a.cut(); b.cut();
+});
+test('without a tournament the computer only finishes the hand, and long absences free the seat', async () => {
+  const ann = await post('create', { ...table, rules: { rebuy: true } }, '9.4.0.1'), a = await open(ann), seats = [];
+  for (const name of ['Bob', 'Cat']) { const s = await post('join', { name, code: ann.code }, '9.4.0.2'); seats.push([s, await open(s)]); }
+  await post('start', ann); await wait(30); await post('leave', seats[0][0]); await wait(20); assert.equal(named(a, 'Bob').bot, 'normal');
+  seats[1][1].cut();
+  for (const t = Date.now(); a.s.phase !== 'end' && Date.now() - t < 5000; await wait(8)) if (a.s.options) await move(ann, a);
+  assert.equal(named(a, 'Bob'), undefined); assert.ok(named(a, 'Cat'));
+  assert.ok(await until(() => !named(a, 'Cat'), 1500)); a.cut();
+});
+test('a host who does nothing cannot hold the table up', async () => {
+  const ann = await post('create', { ...table, rules: { rebuy: true } }, '9.5.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.5.0.2'), a = await open(ann), b = await open(bob);
+  await post('start', ann); await post('pause', { ...ann, on: true }); await wait(30);
+  assert.equal((await post('pause', { ...bob, on: false })).status, 403); assert.ok(await until(() => b.s.anyone, 1500));
+  assert.equal((await post('pause', { ...bob, on: false })).status, 200); await wait(20);
+  for (const [s, o] of [[ann, a], [bob, b]]) await post('act', { ...s, seq: o.s.turnSeq, type: 'fold' }); await wait(30);
+  assert.equal(b.s.phase, 'end'); assert.equal((await post('start', bob)).status, 403);
+  assert.ok(await until(() => b.s.anyone, 1500)); assert.equal((await post('start', bob)).status, 200); a.cut(); b.cut();
 });

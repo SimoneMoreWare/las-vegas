@@ -113,6 +113,15 @@
       this.crown();
       if (p.hands) this.past = [...this.past, { ...this.score(p), chips: 0, left: true }].slice(-KEEP_PAST);
     }
+    // Everyone in a tournament stays in it to the end, or losing a rival would be worth chips.
+    get cup() { return !this.rules.rebuy && !this.champion && this.hand !== this.from; }
+    // The computer takes the seat of someone who left. Their own result stops here, with what they already bet counted as lost;
+    // whatever the computer wins or loses next is its own.
+    takeOver(id) {
+      const p = this.get(id), now = this.score(p);
+      this.past = [...this.past, { ...now, net: now.net - (now.chips - p.chips), chips: 0, left: true }].slice(-KEEP_PAST);
+      Object.assign(p, { bot: 'normal', auto: false, connected: true, base: p.chips, rebuys: 0, hands: 0, vegas: 0, titles: 0 });
+    }
     rebuy(id) {
       const p = this.get(id);
       if (!this.rules.rebuy) err('no_rebuy');
@@ -128,12 +137,13 @@
     }
     restart() {
       if (!this.champion) err('bad_move');
-      for (const p of this.players) Object.assign(p, { chips: this.stack, rebuys: 0, hands: 0, vegas: 0, cards: [], inHand: false, folded: false, total: 0, last: '' });
+      for (const p of this.players) Object.assign(p, { chips: this.stack, base: null, rebuys: 0, hands: 0, vegas: 0, cards: [], inHand: false, folded: false, total: 0, last: '' });
       this.past = []; this.history = []; this.champion = null; this.someoneOut = false; this.from = this.hand;
       this.ante = this.baseAnte; this.nextAnte = null; this.board = []; this.shown = 0; this.result = null; this.phase = 'lobby'; this.turnSeq++;
     }
     // Mid-hand the new ante waits for the next deal.
     setAnte(n) {
+      if (this.cup) err('ante_fixed'); // a higher ante would hurt whoever is behind
       if (!Number.isInteger(n) || n < 1 || n * 5 > this.stack) err('bad_stakes');
       this.baseAnte = n;
       if (this.running) this.nextAnte = n; else { this.ante = n; this.nextAnte = null; }
@@ -141,14 +151,14 @@
     // Net of rebuys: chips bet in a running hand are not lost yet.
     score(p) {
       const chips = p.chips + (this.running && !p.left ? p.total : 0);
-      return { id: p.id, name: p.name, chips, net: chips - this.stack * (1 + p.rebuys), rebuys: p.rebuys, vegas: p.vegas, titles: p.titles, hands: p.hands, left: false };
+      return { id: p.id, name: p.name, chips, net: chips - (p.base ?? this.stack) - this.stack * p.rebuys, rebuys: p.rebuys, vegas: p.vegas, titles: p.titles, hands: p.hands, left: false };
     }
     // Everything here has already been shown to the whole table.
     stats() {
       const scores = [...this.players.filter(p => !p.left).map(p => this.score(p)), ...this.past];
       return { scores: scores.sort((a, b) => b.net - a.net), history: [...this.history].reverse() };
     }
-    ready() { return this.players.filter(p => p.connected && !p.left && p.chips > 0); }
+    ready() { return this.players.filter(p => (p.connected || p.auto) && !p.left && p.chips > 0); }
 
     start() {
       if (this.running) err('hand_running');
@@ -352,7 +362,7 @@
         turn: this.turn, turnSeq: this.turnSeq, curBet: this.curBet, options: this.options(me), result: this.result,
         board: this.board.map((c, i) => i < this.shown ? c : null),
         players: this.players.filter(p => !p.left || (this.running && p.inHand)).map(p => ({
-          id: p.id, name: p.name, bot: p.bot, chips: p.chips, rebuys: p.rebuys, connected: p.connected, left: p.left,
+          id: p.id, name: p.name, bot: p.bot, chips: p.chips, rebuys: p.rebuys, connected: p.connected, auto: !!p.auto,
           inHand: p.inHand, folded: p.folded, bet: p.bet, last: p.last,
           cards: p.cards.map(c => p.id === me ? c : c.gone || (open && !p.folded) ? { r: c.r, s: c.s, gone: c.gone } : null),
           chose: this.phase === 'pass' && !!p.give
