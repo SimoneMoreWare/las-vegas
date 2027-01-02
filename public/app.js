@@ -431,7 +431,7 @@ function render(s) {
   setHTML($('info'), `<strong>${esc(me.name)}</strong>${t('chips', num(me.chips))}<br>${pill(me, state)}`);
   drawRail(s, me, wins);
 
-  coach(s, me);
+  coach(s, me); fit();
   drawHost(iHost);
   refreshStats();
 
@@ -643,6 +643,15 @@ $('kicks').onclick = e => {
 
 /* ---- The guide: a few words while playing the first hand, alone or with friends, then never again ---- */
 let guided = false, taught = {}, guidedHands = 0;
+// The table never scrolls: when a small screen cannot hold it, everything on it gets a little smaller.
+function fit() {
+  const box = document.querySelector('main'), parts = [$('foes'), $('center')];
+  for (let z = 1; z > .55; z -= .05) {
+    for (const el of parts) el.style.zoom = z === 1 ? '' : z;
+    if (box.scrollHeight <= box.clientHeight) return;
+  }
+}
+new ResizeObserver(fit).observe(document.querySelector('main'));
 let coachPages = '', coachAt = 0;
 function coach(s, me) {
   let say;
@@ -780,7 +789,9 @@ $('share').onclick = async () => {
 let installer = null;
 const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('install').hidden = false; });
-$('install').onclick = async () => { $('install').hidden = true; try { await installer.prompt(); } catch {} };
+$('install').onclick = async () => {
+  if (!installer) return toast(t('iosHint'));
+  $('install').hidden = true; try { await installer.prompt(); } catch {} };
 
 let hostUp = false;
 const invitedTo = () => { const c = location.hash.slice(1).toUpperCase(); return /^[A-Z]{4}$/.test(c) ? c : ''; };
@@ -799,7 +810,7 @@ $('codeIn').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
   try { ok = (await (await fetch('api/ping')).json()).lasvegas === true; } catch {}
   $('offline').hidden = ok;
   hostUp = ok; showInvite();
-  $('iosHint').hidden = !(ok && !installed && /iPhone|iPad/.test(navigator.userAgent));
+  if (ok && !installed && /iPhone|iPad/.test(navigator.userAgent)) $('install').hidden = false; // Safari has no button of its own
   const seat = store.get('seat'), c = $('codeIn').value;
   if (ok && seat && !link && (!c || c === seat.code)) link = online(seat);
 })();

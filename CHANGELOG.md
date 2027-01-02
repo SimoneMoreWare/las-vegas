@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1
+
+- The home screen always fits without scrolling, on phones, tablets and computers, upright or on their side
+- The table never scrolls either: on small screens everything on it gets a little smaller
+- "Bot" everywhere, also on the home screen
+
 ## 0.13.0
 
 More from the first evening: the tournament could take too long, and people new to this kind of game did not see how discards and prizes work.

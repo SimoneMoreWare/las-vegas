@@ -68,7 +68,7 @@ You can also set every rule yourself when you create a table:
 - without chips you are out and the last one left wins, or you can get more
 - in a tournament the ante goes up every 3, 5 or 8 minutes, or never
 
-The host can add computer players, easy or normal, lock the table or change its code, but cannot remove people.
+The host can add bots, easy or normal, lock the table or change its code, but cannot remove people.
 If someone goes missing or leaves, a bot plays for them.
 
 ## Thanks
@@ -83,7 +83,7 @@ One Node process, no dependencies. Needs Node 24 or later:
     node server.js    # prints the address to open from phones on the same Wi-Fi
     npm test
 
-**[How it works](docs/how-it-works.md)**: architecture, main choices, how the computer plays, security and limits.
+**[How it works](docs/how-it-works.md)**: architecture, main choices, how the bots play, security and limits.
 
 <details>
 <summary><b>Host it</b></summary>

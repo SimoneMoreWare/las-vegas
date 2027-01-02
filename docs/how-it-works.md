@@ -7,13 +7,13 @@ The technical side of Las Vegas, from the short version to the details, with the
 Las Vegas is a real-time multiplayer card game for 2 to 10 players in the browser. One Node.js process, with no
 dependencies, owns every table: it shuffles, checks each move and runs the timers. Players send moves with normal
 HTTP requests and get the new state at once through Server-Sent Events. The rules live in a single file that runs on
-both the server and the page, so you can also play against the computer without the server taking part in the hand.
+both the server and the page, so you can also play against bots without the server taking part in the hand.
 
 ## The pieces
 
 | File | What it does |
 |---|---|
-| `public/engine.js` | The rules: cards, betting, side pots, who wins, computer players, odds. No network, no page |
+| `public/engine.js` | The rules: cards, betting, side pots, who wins, bots, odds. No network, no page |
 | `server.js` | Tables, seats, timers, limits, and serving the files |
 | `public/app.js` | Draws the table, animations, sounds, connection |
 | `public/text.js` | All the wording, in English and Italian |
@@ -65,7 +65,7 @@ If nobody is able to bet any more, for example after an all-in, the remaining ca
 
 **The server decides everything.** The deck and the shuffle are on the server. Each player receives a view where
 other people's cards and face-down cards are `null`. Opening the browser tools shows nothing useful, because the
-hidden cards were never sent. (Against the computer the whole game runs in your own browser, so there this does not apply.)
+hidden cards were never sent. (Against bots the whole game runs in your own browser, so there this does not apply.)
 
 **Server-Sent Events, not WebSocket.** SSE is a normal HTTP response that stays open, and the server writes to it
 whenever something changes. It only goes one way, which is fine here: players act every few seconds, so a normal
@@ -77,7 +77,7 @@ and it makes reconnecting trivial: whoever comes back gets the current table and
 of step.
 
 **One rules engine for server and page.** The same `engine.js` is loaded by Node and by the browser. Online, the
-server uses it to decide; against the computer, the page uses it directly. The rules are written and tested once.
+server uses it to decide; against bots, the page uses it directly. The rules are written and tested once.
 
 **No dependencies.** Node already has an HTTP server, random numbers and a test runner. Nothing to update, no
 third-party package to trust, and it starts right away.
@@ -97,10 +97,10 @@ out one by one, so none appear or vanish.
 to the connection, so the page can open a new stream and take the same seat. Turns last 45 seconds.
 When time is up the server checks if that is free, otherwise it folds.
 
-**The computer stands in.** After 12 seconds without a connection, or two turns in a row that run out, the server plays
-that seat with the normal computer player, which sees only what the seat itself could see. Reconnecting, or pressing
+**A bot stands in.** After 12 seconds without a connection, or two turns in a row that run out, the server plays
+that seat with the normal bot, which sees only what the seat itself could see. Reconnecting, or pressing
 "I am back", gives the seat back at once. Whoever leaves for good is replaced until the hand ends, or until the
-tournament ends. Their result is closed when they leave, with the chips already bet counted as lost: what the computer
+tournament ends. Their result is closed when they leave, with the chips already bet counted as lost: what the bot
 wins or loses afterwards is scored apart, so the scores still add up to zero. Without a tournament, a seat is freed
 after 10 minutes away.
 
@@ -121,7 +121,7 @@ side pots, and a choice can change who else wins, so it repeats until nobody win
 **Fair shuffling.** Fisher-Yates, which makes every order equally likely, with random numbers from `crypto` and not
 from `Math.random`, which can be predicted.
 
-## How the computer plays
+## How the bots play
 
 Before each move it runs a **Monte Carlo simulation**:
 
@@ -152,7 +152,7 @@ counted exactly, going through every combination of ranks still to come and reme
 - **Who is the host**: whoever made the table. Every host command is checked against the seat's key. If the host is away
   for 30 seconds the first connected player takes over, and the maker gets the role back on return.
 - **The host has no power over people**: there is no command to remove a person, so it cannot be abused, for example
-  against whoever is winning. In a tournament the ante cannot be changed and computer players cannot be removed either.
+  against whoever is winning. In a tournament the ante cannot be changed and bots cannot be removed either.
   Breaks are limited to one per hand, and after 20 seconds without the host anyone can deal or resume.
 - **Reactions**: a fixed set, no free text, five in ten seconds at most, and each player can hide them.
 - **Browser rules**: a Content-Security-Policy lets the page load only our own files, so even an injected script would not
@@ -187,7 +187,7 @@ counted exactly, going through every combination of ranks still to come and reme
 | One server only | Shared state, plus sending each table's players to the same copy |
 | The first visit can be slow | The free host sleeps when unused; a paid one does not |
 | No accounts | A database, logins, and the privacy duties that come with them |
-| The computer does not read bets | Give opponents likelier hands depending on how they bet |
+| Bots do not read bets | Give opponents likelier hands depending on how they bet |
 
 ## Questions you may get
 
