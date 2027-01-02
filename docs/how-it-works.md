@@ -129,6 +129,14 @@ counted exactly, going through every combination of ranks still to come and reme
 - **Input**: requests over 2,000 characters are refused, rules and bets are checked again on the server, and names are
   escaped before they are shown, so a name cannot inject code into other people's page (XSS).
 - **Files**: the server only serves a fixed list, so asking for `../` leads nowhere.
+- **Browser rules**: a Content-Security-Policy lets the page load only our own files, so even an injected script would not
+  run. Other sites cannot show the game in a frame or create tables through a visitor's browser.
+- **Flooding**: per address, 300 requests in 10 seconds and 60 open streams; per seat, 4 streams. A phone that stops
+  reading is cut off. A table nobody opens is deleted after 2 minutes, or sooner if the server is full.
+- **Visitor address**: it comes from a header set by Cloudflare, which refuses requests that bring their own.
+- **Privacy**: no outside fonts, scripts or statistics.
+- **Not prevented**: two friends telling each other their cards, or one person taking two seats. A removed player who
+  knows the code can come back. A large attack from many addresses is left to the host.
 
 ## Tests
 
@@ -136,6 +144,8 @@ counted exactly, going through every combination of ranks still to come and reme
 
 - **Property tests**: 3,000 random hands, and more with random rules. After each one the chips must add up and no card
   may be lost. They find cases nobody would think of writing by hand.
+- **Security tests**: hostile input on every route, flooding, and a check of every view sent in random hands for cards
+  that player should not see.
 - **Server tests**: a real server is started and used through HTTP: limits, host powers, a whole tournament.
 
 ## From commit to live
@@ -152,7 +162,6 @@ counted exactly, going through every combination of ranks still to come and reme
 | One server only | Shared state, plus sending each table's players to the same copy |
 | The first visit can be slow | The free host sleeps when unused; a paid one does not |
 | No accounts | A database, logins, and the privacy duties that come with them |
-| The seat token is in the stream address | `EventSource` cannot send headers; a cookie would keep it out of server logs |
 | The computer does not read bets | Give opponents likelier hands depending on how they bet |
 
 ## Questions you may get

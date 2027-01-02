@@ -1,6 +1,10 @@
 // Every word on the page, one block per language. `$` is where a value goes.
 const TEXT = {
   en: {
+    privacy1: 'No sign-up, no ads, no cookies, no visitor statistics.',
+    privacy2: 'With friends, the server keeps the name you choose and the hands played while the table exists. The table is deleted when everyone leaves, or 30 minutes after the last phone disconnects.',
+    privacy3: 'To stop abuse, the server remembers your internet address for about 10 minutes, and while you are at a table. Render and Cloudflare, which host the game, also see it to deliver the page, as with any site.',
+    privacy4: 'Your name, language, settings and seat stay on this phone: clear the browser data to remove them. Hands against the computer never leave it.', privacyAsk: 'Questions? Write here (public page)',
     pitch: 'Lose every card, take it all', who: 'A card game for 2 to 10 friends, each on their own phone.', trust: 'Free · No sign-up · Pretend chips', tryIt: 'Try a hand', tryNote: 'Against the computer, step by step', withFriends: 'Play with friends', orCode: 'Did they send you a code?', allRules: 'All the rules', skip: 'Skip the guide', step: 'Step $',
     demo: ['You hold three cards. More lie in the middle, face down.', 'A 7 turns up: your 7 is gone.', 'A King turns up: your King is gone too.', 'No cards left: that is Las Vegas. The whole pot is yours!', 'If nobody gets there, the highest and lowest hands take half each.'], demoHigh: 'Highest', demoLow: 'Lowest', demoHalf: 'half the pot',
     coach: { start: (lo, hi) => `${lo === hi ? `Your cards add up to ${lo}.` : `Your low is ${lo}, your high is ${hi}: an ace is 1 or 11.`} The highest and the lowest win half the pot each. Not sure? Check or call.`,
@@ -54,6 +58,10 @@ const TEXT = {
       r.grow && `The ante doubles every ${r.grow} hands.`, 'The chips are pretend.']
   },
   it: {
+    privacy1: 'Niente iscrizione, pubblicità, cookie o statistiche sui visitatori.',
+    privacy2: 'Con gli amici, il server tiene il nome che scegli e le mani giocate finché esiste il tavolo. Il tavolo si cancella quando escono tutti, o 30 minuti dopo che l’ultimo telefono si è scollegato.',
+    privacy3: 'Contro gli abusi, il server ricorda il tuo indirizzo internet per circa 10 minuti, e finché sei a un tavolo. Lo vedono anche Render e Cloudflare, che ospitano il gioco, per farti arrivare la pagina, come in ogni sito.',
+    privacy4: 'Nome, lingua, impostazioni e posto restano su questo telefono: per toglierli cancella i dati del browser. Le mani contro il computer non escono da qui.', privacyAsk: 'Domande? Scrivi qui (pagina pubblica)',
     pitch: 'Resta senza carte e prendi tutto', who: 'Un gioco di carte da 2 a 10 amici, ognuno dal suo telefono.', trust: 'Gratis · Senza iscrizione · Fiches finte', tryIt: 'Prova una mano', tryNote: 'Contro il computer, ti guido io', withFriends: 'Gioca con gli amici', orCode: 'Ti hanno mandato un codice?', allRules: 'Tutte le regole', skip: 'Salta la guida', step: 'Passo $',
     demo: ['Hai tre carte. Al centro ce ne sono altre, coperte.', 'Esce un 7: il tuo 7 sparisce.', 'Esce un Re: sparisce anche il tuo Re.', 'Niente più carte: è Las Vegas. Il piatto è tutto tuo!', 'Se nessuno ci riesce, il punteggio più alto e il più basso prendono metà ciascuno.'], demoHigh: 'Più alto', demoLow: 'Più basso', demoHalf: 'metà piatto',
     coach: { start: (lo, hi) => `${lo === hi ? `Le tue carte fanno ${lo}.` : `Il tuo minimo è ${lo}, il massimo ${hi}: l’asso vale 1 o 11.`} Il più alto e il più basso vincono metà piatto ciascuno. Nel dubbio: check o vedi.`,

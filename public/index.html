@@ -22,8 +22,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Las Vegas">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@500;600;700&family=Yellowtail&display=swap">
+<link rel="preload" href="fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -93,7 +93,7 @@
     </div>
     <p id="trust" data-t="trust"></p>
     <p id="offline" hidden data-t="offline"></p>
-    <div id="links"><button id="howTo" class="flat" data-t="allRules"></button><button id="install" class="flat" data-t="install" hidden></button></div>
+    <div id="links"><button id="howTo" class="flat" data-t="allRules"></button><button id="install" class="flat" data-t="install" hidden></button><button id="privacyBtn" class="flat">Privacy</button></div>
     <p id="iosHint" data-t="iosHint" hidden></p>
     <footer><span data-t="createdBy"></span> <a href="https://www.linkedin.com/in/simone-candido/" target="_blank" rel="noopener">Simone Candido</a></footer>
   </div>
@@ -145,6 +145,7 @@
   <button id="exit" class="coral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11m-4-4 4 4-4 4"/></svg><span data-t="leave"></span></button></div>
   <div class="seg" role="group" aria-label="Language / Lingua"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div></dialog>
 <dialog id="rules"><h2 data-t="howTo"></h2><div class="rulesText"></div><button id="rulesOk" class="gold" data-t="gotIt"></button></dialog>
+<dialog id="privacy"><h2>Privacy</h2><p data-t="privacy1"></p><p data-t="privacy2"></p><p data-t="privacy3"></p><p data-t="privacy4"></p><p><a href="https://github.com/SimoneMoreWare/las-vegas/issues" target="_blank" rel="noopener" data-t="privacyAsk"></a></p><button id="privacyOk" class="gold" data-t="close"></button></dialog>
 <dialog id="stats"><h2 data-t="statsTitle"></h2><ol class="scores"></ol><h3 data-t="pastTitle"></h3><div class="past"></div><button id="statsOk" class="gold" data-t="close"></button></dialog>
 <dialog id="curio"><h2 data-t="curioTitle"></h2><div id="curioHand"></div><h3 data-t="chances"></h3><table id="curioTable"></table><p id="curioNote" class="small"></p>
   <h3 data-t="tip"></h3><p id="tipText"></p><button id="tipMore" class="flat" data-t="moreTip"></button><button id="curioOk" class="gold" data-t="close"></button></dialog>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Fonts now come from our own server, so Google no longer sees who visits. A short privacy note is on the home screen
+- Security review: browsers are told to load only our own files and not to show the game inside other sites
+- Limits on requests and open connections; tables that nobody opens can no longer fill the server
+- The key of your seat no longer travels in an address, where server logs could keep it
+- New tests play the part of an attacker, and check that hidden cards never leave the server
+
 ## 0.8.0
 
 - New home screen: it says what the game is and shows a hand in five steps, with the real cards

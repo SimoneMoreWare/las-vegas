@@ -36,7 +36,7 @@ test('a bad token does not reveal whether a table exists', async () => {
 });
 test('reactions reach the table, unknown and rapid ones do not', async () => {
   const seat = await post('create', table, '6.6.6.6'), stop = new AbortController();
-  const res = await fetch(`${URL_}/api/stream?code=${seat.code}&token=${seat.token}`, { signal: stop.signal });
+  const res = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal });
   let got = ''; const reading = (async () => { for await (const c of res.body) got += Buffer.from(c); })().catch(() => {});
   assert.equal((await post('react', { ...seat, kind: '<b>' })).status, 400);
   await post('react', { ...seat, kind: 'clap' }); await post('react', { ...seat, kind: 'laugh' });
@@ -49,7 +49,7 @@ test('manifest and icons are served, other files are not', async () => {
 });
 test('only the host can pause, change the ante and remove players', async () => {
   const host = await post('create', table, '7.7.7.7'), bob = await post('join', { name: 'Bob', code: host.code }, '7.7.7.8');
-  const open = async seat => { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream?code=${seat.code}&token=${seat.token}`, { signal: stop.signal }), s = { text: '', stop }; (async () => { for await (const c of r.body) s.text += Buffer.from(c); s.ended = true; })().catch(() => {}); return s; };
+  const open = async seat => { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }), s = { text: '', stop }; (async () => { for await (const c of r.body) s.text += Buffer.from(c); s.ended = true; })().catch(() => {}); return s; };
   const wait = () => new Promise(r => setTimeout(r, 80));
   const a = await open(host), b = await open(bob); await wait();
   const last = s => JSON.parse(s.text.trim().split('\n\n').filter(x => x.startsWith('data: ')).at(-1).slice(6));
@@ -73,7 +73,7 @@ test('one person can play a whole tournament with computer players, and stays th
   assert.equal((await post('bot', { ...host, level: 'genius' })).status, 400);
   for (const level of ['easy', 'normal']) assert.equal((await post('bot', { ...host, level })).status, 200);
   await post('leave', bob);
-  const stop = new AbortController(), res = await fetch(`${URL_}/api/stream?code=${host.code}&token=${host.token}`, { signal: stop.signal });
+  const stop = new AbortController(), res = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(host), signal: stop.signal });
   let buf = '', v, me, acted = '', hands = 0; const until = Date.now() + 20000;
   for await (const c of res.body) {
     buf += Buffer.from(c); const parts = buf.split('\n\n'); buf = parts.pop();

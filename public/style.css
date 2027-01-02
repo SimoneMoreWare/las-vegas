@@ -1,4 +1,10 @@
 /* A desert motel at dusk: pool-turquoise table, coral card backs, sunshine yellow for the high, flamingo pink for the low. */
+/* Fonts from our own server, so no other company sees who visits. Licences in fonts/. */
+@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(fonts/lilita-one-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(fonts/lilita-one.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Rubik";font-weight:500 700;font-display:swap;src:url(fonts/rubik-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Rubik";font-weight:500 700;font-display:swap;src:url(fonts/rubik.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Yellowtail";font-weight:400;font-display:swap;src:url(fonts/yellowtail.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{--night:#2a1233;--night2:#3d1d49;--pool:#0d7378;--pool2:#149094;--deep:#074a50;--sun:#ffc93c;--sun2:#d48f12;--coral:#f4505f;--coral2:#a82a44;--pink:#ffa9bd;--cream:#fff5e1;--ink:#2a1233;--soft:#d9c3e0;--red:#d21f3c;
   --num:"Lilita One","Arial Black",sans-serif;--sign:Yellowtail,cursive}
 *{box-sizing:border-box;min-width:0}
@@ -66,6 +72,7 @@ label{display:grid;gap:6px;font-weight:600;font-size:15px}
 #coach{background:var(--cream);color:var(--ink);border-radius:16px;padding:9px 14px;font-weight:600;font-size:15px;line-height:1.3;max-width:720px;width:fit-content;margin:0 auto;display:flex;align-items:center;gap:8px;text-wrap:pretty}
 #coachOff{flex:none;width:44px;height:44px;min-height:0;margin:-6px -10px -6px 0;padding:0;display:grid;place-content:center;color:#6d5276}#coachOff svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .guided:not(.done) #msg{display:none}.done #coach{margin-top:8px}.guided #stage #mine{--hh:13.5vh}.guided #stage .card{width:min(calc((100% - 30px)/var(--n,5)),8.6vh)}
+#privacy p{margin:0 0 12px}#privacy a{color:inherit}
 #links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}#links button{text-decoration:underline;text-underline-offset:4px}
 #iosHint,#offline{font-size:15px;color:var(--soft);text-align:center}
 footer{text-align:center;font-size:14px;color:var(--soft)}footer a{color:var(--cream);display:inline-block;padding:10px 4px}

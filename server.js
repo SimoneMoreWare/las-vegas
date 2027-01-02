@@ -1,13 +1,16 @@
-// Las Vegas server, no dependencies. Moves come in by POST, state goes out by Server-Sent Events.
+// Las Vegas server, no dependencies. Moves come in by POST, state goes out as a stream of Server-Sent Events.
 // Errors are codes; the page translates them.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { Game, checkRules, botMove, botPass } = require('./public/engine.js');
 
 const PORT = process.env.PORT || 3000;
 const TURN_MS = +process.env.TURN_MS || 45000, AWAY_MS = +process.env.AWAY_MS || 12000, REVEAL_MS = +process.env.REVEAL_MS || 1300, BOT_MS = +process.env.BOT_MS || 1200;
-const EMPTY_ROOM_MS = 30 * 60000, MAX_ROOMS = 500;
+const EMPTY_ROOM_MS = 30 * 60000, MAX_ROOMS = +process.env.MAX_ROOMS || 500;
+const UNOPENED_MS = 2 * 60000; // a real page opens its table at once
+// Each open page holds one stream. An old one may linger when a phone changes network, hence a few per seat.
+const SEAT_STREAMS = 4, ADDRESS_STREAMS = 60, MAX_WAITING = 512 * 1024;
 // Per address. Friends often share one Wi-Fi address, so only wrong codes are counted tightly.
-const WINDOW_MS = 10 * 60000, LIMITS = { create: 20, join: 100, wrong: 20 };
+const WINDOW_MS = 10 * 60000, LIMITS = { create: 20, join: 100, wrong: 20, request: 300 }, REQUEST_MS = 10000;
 // Behind a proxy, the header it sets with the visitor's address. Never use one that visitors can set themselves.
 const IP_HEADER = (process.env.CLIENT_IP_HEADER || '').toLowerCase();
 const REACTIONS = ['clap', 'laugh', 'shock', 'angry', 'luck', 'money'], REACT_MS = 700;
@@ -20,6 +23,16 @@ const FILES = {
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
   '/icon-180.png': ['icon-180.png', 'image/png'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'],
   '/preview.jpg': ['preview.jpg', 'image/jpeg']
+};
+for (const f of ['lilita-one', 'lilita-one-ext', 'rubik', 'rubik-ext', 'yellowtail']) FILES[`/fonts/${f}.woff2`] = [`fonts/${f}.woff2`, 'font/woff2', 'public, max-age=31536000'];
+// Only our own files may load or run, and no other site may show the game inside its page.
+// The styles written in the page (a player's colour, a position on the scale) need 'unsafe-inline'; scripts never do.
+const SAFE = {
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'cross-origin-opener-policy': 'same-origin', 'cross-origin-resource-policy': 'same-origin',
+  'strict-transport-security': 'max-age=31536000' // browsers ignore it on plain http, so home networks still work
 };
 
 const hits = new Map(); // "kind address" -> {n, until}
@@ -36,8 +49,11 @@ const full = (kind, ip) => ip && count(kind, ip) >= LIMITS[kind];
 function hit(kind, ip) {
   if (!ip) return;
   const n = count(kind, ip), key = kind + ' ' + ip;
-  hits.set(key, { n: n + 1, until: n ? hits.get(key).until : Date.now() + WINDOW_MS });
+  hits.set(key, { n: n + 1, until: n ? hits.get(key).until : Date.now() + (kind === 'request' ? REQUEST_MS : WINDOW_MS) });
 }
+const streams = new Map(); // address -> open streams
+// A page that stops reading must not fill the memory.
+const push = (r, m) => { if (r.writableLength > MAX_WAITING) r.destroy(); else r.write(m); };
 
 class Room {
   constructor(code, ante, stack, rules) {
@@ -74,7 +90,7 @@ class Room {
       if (bot) this.timer = setTimeout(() => this.step(() => { const m = botMove(g.view(g.turn), bot); g.act(g.turn, m.type, m.to); }), Math.max(0, this.turnStart + BOT_MS - now));
       else this.timer = setTimeout(() => this.step(() => g.timeout()), Math.max(0, this.deadline - now));
     }
-    for (const [id, set] of this.streams) if (set.size) { const m = this.message(id); for (const r of set) r.write(m); }
+    for (const [id, set] of this.streams) if (set.size) { const m = this.message(id); for (const r of set) push(r, m); }
   }
   get timed() { return this.game.phase === 'bet' || this.game.phase === 'pass'; }
   step(fn) { try { fn(); this.sync(); } catch (e) { console.error(e); } }
@@ -84,7 +100,8 @@ class Room {
   }
   connect(id, res) {
     const set = this.streams.get(id);
-    set.add(res); this.emptySince = null; this.game.get(id).connected = true;
+    if (set.size >= SEAT_STREAMS) { const [old] = set; set.delete(old); old.destroy(); }
+    set.add(res); this.emptySince = null; this.opened = true; this.game.get(id).connected = true;
     this.sync();
     res.on('close', () => {
       set.delete(res);
@@ -98,19 +115,20 @@ class Room {
     if (now - last < REACT_MS) return;
     this.reacted.set(id, now);
     const m = `event: react\ndata: ${JSON.stringify({ id, kind })}\n\n`;
-    for (const set of this.streams.values()) for (const r of set) r.write(m);
+    for (const set of this.streams.values()) for (const r of set) push(r, m);
   }
   checkEmpty() { if (![...this.streams.values()].some(s => s.size)) this.emptySince = Date.now(); }
 }
 
+const text = x => typeof x === 'string' ? x : '';
 const cleanName = n => {
-  n = String(n ?? '').replace(/[\p{C}]/gu, '').trim().slice(0, 14);
+  n = text(n).replace(/[\p{C}]/gu, '').trim().slice(0, 14);
   return n || fail(400, 'need_name');
 };
-const findRoom = code => rooms.get(String(code ?? '').toUpperCase()) || fail(404, 'no_table');
+const findRoom = code => rooms.get(text(code).toUpperCase()) || fail(404, 'no_table');
 function auth(b) {
   // Same answer whether or not the table exists, so this cannot be used to look for codes.
-  const room = rooms.get(String(b.code ?? '').toUpperCase()), id = room?.tokens.get(b.token);
+  const room = rooms.get(text(b.code).toUpperCase()), id = room?.tokens.get(b.token);
   return id ? { room, id } : fail(404, 'not_seated');
 }
 function authHost(b) {
@@ -118,13 +136,16 @@ function authHost(b) {
   return a.room.host === a.id ? a : fail(403, 'host_only');
 }
 
+function close(room) { clearTimeout(room.timer); rooms.delete(room.code); }
+
 const api = {
   create(b, ip) {
     if (full('create', ip)) fail(429, 'slow_down');
-    if (rooms.size >= MAX_ROOMS) fail(503, 'too_many_tables');
-    const ante = Number(b.ante), stack = Number(b.stack), name = cleanName(b.name);
+    const { ante, stack } = b, name = cleanName(b.name);
     if (!Number.isInteger(ante) || !Number.isInteger(stack) || ante < 1 || stack < ante * 5 || stack > 1e6) fail(400, 'bad_stakes');
     const rules = checkRules(b.rules);
+    // When full, tables that nobody ever opened make room for real ones.
+    if (rooms.size >= MAX_ROOMS) { const idle = [...rooms.values()].find(r => !r.opened); if (!idle) fail(503, 'too_many_tables'); close(idle); }
     let code;
     do code = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
     const room = new Room(code, ante, stack, rules);
@@ -134,7 +155,7 @@ const api = {
   join(b, ip) {
     if (full('wrong', ip) || full('join', ip)) fail(429, 'slow_down');
     const name = cleanName(b.name);
-    if (!rooms.has(String(b.code ?? '').toUpperCase())) hit('wrong', ip);
+    if (!rooms.has(text(b.code).toUpperCase())) hit('wrong', ip);
     const seat = findRoom(b.code).join(name);
     hit('join', ip);
     return seat;
@@ -173,34 +194,47 @@ const api = {
   leave(b) {
     const { room, id } = auth(b);
     room.leave(id);
-    if (room.tokens.size) { room.sync(); room.checkEmpty(); } else { clearTimeout(room.timer); rooms.delete(room.code); }
+    if (room.tokens.size) { room.sync(); room.checkEmpty(); } else close(room);
     return {};
   }
 };
 
-const json = (res, status, o) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+const json = (res, status, o) => { res.writeHead(status, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
 
-const server = http.createServer(async (req, res) => {
+function openStream(b, ip, res) {
+  const { room, id } = auth(b), n = streams.get(ip) || 0;
+  if (ip) {
+    if (n >= ADDRESS_STREAMS) fail(429, 'slow_down');
+    streams.set(ip, n + 1);
+    res.on('close', () => { const left = streams.get(ip) - 1; if (left) streams.set(ip, left); else streams.delete(ip); });
+  }
+  res.writeHead(200, { ...SAFE, 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
+  room.connect(id, res);
+}
+
+// Short times to send a request, so that slow ones cannot pile up. Open streams are not affected.
+const server = http.createServer({ headersTimeout: 8000, requestTimeout: 10000, connectionsCheckingInterval: 5000 }, async (req, res) => {
   try {
-    const url = new URL(req.url, 'http://x');
-    if (req.method === 'GET') {
-      if (url.pathname === '/api/ping') return json(res, 200, { lasvegas: true });
-      if (url.pathname === '/api/stream') {
-        const { room, id } = auth({ code: url.searchParams.get('code'), token: url.searchParams.get('token') });
-        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
-        return room.connect(id, res);
-      }
-      const f = Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
+    const where = req.url.split('?')[0];
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      if (where === '/api/ping') return json(res, 200, { lasvegas: true });
+      const f = Object.hasOwn(FILES, where) && FILES[where];
       if (!f) return json(res, 404, { error: 'not_found' });
-      res.writeHead(200, { 'content-type': f[1], 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+      res.writeHead(200, { ...SAFE, 'content-type': f[1], 'cache-control': f[2] || 'no-cache' });
+      if (req.method === 'HEAD') return res.end();
       return fs.createReadStream(path.join(__dirname, 'public', f[0])).pipe(res);
     }
-    const name = url.pathname.replace('/api/', '');
-    if (req.method !== 'POST' || !Object.hasOwn(api, name)) return json(res, 404, { error: 'not_found' });
-    let body = '';
+    const name = where.replace('/api/', ''), ip = address(req);
+    if (req.method !== 'POST' || name !== 'stream' && !Object.hasOwn(api, name)) return json(res, 404, { error: 'not_found' });
+    if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'bad_request'); // another site's page is asking
+    if (full('request', ip)) fail(429, 'slow_down');
+    hit('request', ip);
+    let body = ''; req.setEncoding('utf8');
     for await (const chunk of req) { body += chunk; if (body.length > 2000) fail(413, 'too_large'); }
     let b; try { b = JSON.parse(body); } catch { fail(400, 'bad_request'); }
-    json(res, 200, api[name](b && typeof b === 'object' ? b : {}, address(req)));
+    if (!b || typeof b !== 'object') b = {};
+    if (name === 'stream') return openStream(b, ip, res);
+    json(res, 200, api[name](b, ip));
   } catch (e) {
     if (!e.user) console.error(e);
     if (!res.headersSent) json(res, e.user ? e.status || 400 : 500, { error: e.user ? e.message : 'server_error' });
@@ -209,12 +243,13 @@ const server = http.createServer(async (req, res) => {
 
 setInterval(() => {
   for (const [k, h] of hits) if (h.until <= Date.now()) hits.delete(k);
-  for (const [code, r] of rooms) {
-    if (r.emptySince && Date.now() - r.emptySince > EMPTY_ROOM_MS) { clearTimeout(r.timer); rooms.delete(code); continue; }
-    for (const set of r.streams.values()) for (const s of set) s.write(': ping\n\n');
+  for (const r of rooms.values()) {
+    if (r.emptySince && Date.now() - r.emptySince > (r.opened ? EMPTY_ROOM_MS : UNOPENED_MS)) { close(r); continue; }
+    for (const set of r.streams.values()) for (const s of set) push(s, ': ping\n\n');
   }
 }, 20000).unref();
 
+server.maxConnections = 5000;
 server.listen(PORT, () => {
   console.log(`Las Vegas is open at http://localhost:${PORT}`);
   for (const a of Object.values(require('os').networkInterfaces()).flat())

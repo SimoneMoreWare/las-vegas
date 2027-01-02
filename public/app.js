@@ -139,21 +139,36 @@ async function post(name, body) {
 }
 function online(seat) {
   store.set('seat', seat);
-  let es, retry, closed = false;
+  let line, retry, closed = false;
   const open = () => {
-    es = new EventSource(`api/stream?code=${seat.code}&token=${seat.token}`);
-    es.onmessage = e => { if (!closed) render(JSON.parse(e.data)); };
-    es.addEventListener('kicked', () => { if (!closed) { home(); toast(t('err_kicked')); } });
-    es.addEventListener('react', e => { if (!closed) popReaction(JSON.parse(e.data)); });
-    es.onerror = () => {
+    const stop = line = new AbortController();
+    let quiet; // the server writes at least every 20 seconds
+    const alive = () => { clearTimeout(quiet); quiet = setTimeout(() => stop.abort(), 50000); };
+    const got = { message: render, kicked: () => { home(); toast(t('err_kicked')); }, react: popReaction };
+    (async () => {
+      alive();
+      // Not EventSource: it can only put the seat's key in the address, where logs would keep it.
+      const r = await fetch('api/stream', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(seat), signal: stop.signal });
+      if (!r.ok) return;
+      const from = r.body.getReader(), dec = new TextDecoder();
+      for (let text = '', x; !(x = await from.read()).done;) {
+        alive();
+        const parts = (text + dec.decode(x.value, { stream: true })).split('\n\n');
+        text = parts.pop();
+        for (const p of parts) {
+          const [, kind, data] = p.match(/^(?:event: (\w+)\n)?data: (.*)$/) || [];
+          if (data && !closed) try { got[kind || 'message']?.(JSON.parse(data)); } catch (e) { console.error(e); }
+        }
+      }
+    })().catch(() => {}).finally(() => {
+      clearTimeout(quiet); stop.abort();
       if (closed) return;
-      es.close(); clearTimeout(retry);
       toast(t('reconnecting'));
       retry = setTimeout(async () => {
         try { await post('check', seat); } catch (e) { if (e.status === 404) { if (!closed) { home(); toast(tErr(e)); } return; } }
         if (!closed) open();
       }, 1500);
-    };
+    });
   };
   open();
   // Free hosts stop a server that gets no requests: keep it awake while someone is at the table.
@@ -161,7 +176,7 @@ function online(seat) {
   return {
     stats: () => post('stats', seat),
     send: (name, extra) => post(name, { ...seat, ...extra }).catch(e => toast(tErr(e))),
-    close(leave) { closed = true; clearInterval(awake); clearTimeout(retry); es.close(); store.set('seat', null); if (leave) post('leave', seat).catch(() => {}); }
+    close(leave) { closed = true; clearInterval(awake); clearTimeout(retry); line.abort(); store.set('seat', null); if (leave) post('leave', seat).catch(() => {}); }
   };
 }
 function solo(name, first) {
@@ -671,6 +686,8 @@ $('howTo').onclick = () => $('rules').showModal();
 $('help').onclick = () => { $('menu').close(); $('rules').showModal(); };
 // Tapping outside a sheet closes it.
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close(); }));
+$('privacyBtn').onclick = () => $('privacy').showModal();
+$('privacyOk').onclick = () => $('privacy').close();
 $('rulesOk').onclick = () => $('rules').close();
 $('exit').onclick = () => { $('menu').close(); v?.solo ? home() : $('quit').showModal(); };
 $('quitNo').onclick = () => $('quit').close();
