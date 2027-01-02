@@ -118,21 +118,21 @@ test('the computer plays for a missing player, who takes over again on return', 
   const a = await open(ann); let b = await open(bob); await post('start', ann); await wait(30); b.cut();
   const play = async () => { for (const t = Date.now(); a.s.phase !== 'end' && Date.now() - t < 5000; await wait(8)) if (a.s.options) await move(ann, a); };
   await play(); assert.equal(a.s.phase, 'end'); assert.equal(named(a, 'Bob').auto, true);
-  const hand = a.s.hand; assert.equal((await post('start', ann)).status, 200); await wait(30); // dealt in, though away
-  assert.ok(a.s.hand > hand); assert.equal(named(a, 'Bob').inHand, true);
-  b = await open(bob); assert.match(b.text, /event: stood/); assert.equal(named(a, 'Bob').auto, false); a.cut(); b.cut();
+  const hand = a.s.hand; assert.equal((await post('start', ann)).status, 200); assert.ok(await until(() => a.s.hand > hand)); // dealt in, though away
+  assert.equal(named(a, 'Bob').inHand, true);
+  b = await open(bob); assert.ok(await until(() => /event: stood/.test(b.text) && !named(a, 'Bob').auto)); a.cut(); b.cut();
 });
 test('someone who lets two turns run out is replaced until they say they are back', async () => {
   const ann = await post('create', { ...table, rules: { rebuy: false } }, '9.2.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.2.0.2'), a = await open(ann), b = await open(bob);
   const t = Date.now(); await post('start', ann);
   while (!named(a, 'Bob').auto && Date.now() - t < 9000) { if (a.s.options) await move(ann, a); else if (a.s.phase === 'end') await post('start', ann); await wait(8); }
-  assert.equal(named(b, 'Bob').auto, true); assert.equal(named(b, 'Bob').connected, true);
-  await post('back', bob); await wait(30); assert.equal(named(a, 'Bob').auto, false); a.cut(); b.cut();
+  assert.ok(await until(() => named(b, 'Bob').auto)); assert.equal(named(b, 'Bob').connected, true);
+  await post('back', bob); assert.ok(await until(() => !named(a, 'Bob').auto)); a.cut(); b.cut();
 });
 test('leaving a tournament hands the seat to the computer, without touching the result of who left', async () => {
   const ann = await post('create', { ...table, rules: { rebuy: false } }, '9.3.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.3.0.2'), a = await open(ann), b = await open(bob);
-  await post('start', ann); await wait(30); await post('leave', bob); await wait(20);
-  assert.equal(named(a, 'Bob').bot, 'normal'); assert.equal(a.s.champion, null); assert.equal((await post('check', bob)).status, 404);
+  await post('start', ann); await wait(30); await post('leave', bob);
+  assert.ok(await until(() => named(a, 'Bob').bot === 'normal')); assert.equal(a.s.champion, null); assert.equal((await post('check', bob)).status, 404);
   assert.equal((await post('unbot', { ...ann, id: named(a, 'Bob').id })).status, 400); // a rival cannot be removed
   assert.equal((await post('ante', { ...ann, ante: 200 })).error, 'ante_fixed');
   for (const t = Date.now(); a.s.phase !== 'end' && Date.now() - t < 5000; await wait(8)) if (a.s.options) await move(ann, a);
@@ -143,7 +143,7 @@ test('leaving a tournament hands the seat to the computer, without touching the 
 test('without a tournament the computer only finishes the hand, and long absences free the seat', async () => {
   const ann = await post('create', { ...table, rules: { rebuy: true } }, '9.4.0.1'), a = await open(ann), seats = [];
   for (const name of ['Bob', 'Cat']) { const s = await post('join', { name, code: ann.code }, '9.4.0.2'); seats.push([s, await open(s)]); }
-  await post('start', ann); await wait(30); await post('leave', seats[0][0]); await wait(20); assert.equal(named(a, 'Bob').bot, 'normal');
+  await post('start', ann); await wait(30); await post('leave', seats[0][0]); assert.ok(await until(() => named(a, 'Bob').bot === 'normal'));
   seats[1][1].cut();
   for (const t = Date.now(); a.s.phase !== 'end' && Date.now() - t < 5000; await wait(8)) if (a.s.options) await move(ann, a);
   assert.equal(named(a, 'Bob'), undefined); assert.ok(named(a, 'Cat'));
@@ -154,7 +154,7 @@ test('a host who does nothing cannot hold the table up', async () => {
   await post('start', ann); await post('pause', { ...ann, on: true }); await wait(30);
   assert.equal((await post('pause', { ...bob, on: false })).status, 403); assert.ok(await until(() => b.s.anyone, 1500));
   assert.equal((await post('pause', { ...bob, on: false })).status, 200); await wait(20);
-  for (const [s, o] of [[ann, a], [bob, b]]) await post('act', { ...s, seq: o.s.turnSeq, type: 'fold' }); await wait(30);
-  assert.equal(b.s.phase, 'end'); assert.equal((await post('start', bob)).status, 403);
+  for (const [s, o] of [[ann, a], [bob, b]]) await post('act', { ...s, seq: o.s.turnSeq, type: 'fold' });
+  assert.ok(await until(() => b.s.phase === 'end')); assert.equal((await post('start', bob)).status, 403);
   assert.ok(await until(() => b.s.anyone, 1500)); assert.equal((await post('start', bob)).status, 200); a.cut(); b.cut();
 });
