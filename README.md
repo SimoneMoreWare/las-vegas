@@ -69,6 +69,8 @@ One Node process, no dependencies. Needs Node 18 or later:
     node server.js    # prints the address to open from phones on the same Wi-Fi
     npm test
 
+**[How it works](docs/how-it-works.md)**: architecture, main choices, how the computer plays, security and limits.
+
 <details>
 <summary><b>Host it</b></summary>
 
