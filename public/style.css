@@ -36,7 +36,7 @@ label{display:grid;gap:6px;font-weight:600;font-size:15px}
 #scene .seg{position:absolute;right:12px;top:max(10px,env(safe-area-inset-top));z-index:2}
 .cars{pointer-events:none}.car{transform-origin:600px 203.8px;transform:scale(.6)}
 .away{animation:away 9s 1s infinite cubic-bezier(.05,.55,.3,1) backwards,fadeout 9s 1s infinite linear backwards}.near{animation:near 11s 4s infinite cubic-bezier(.7,0,.95,.45) backwards,fadein 11s 4s infinite linear backwards}
-@keyframes away{0%{transform:scale(1.75)}75%,100%{transform:scale(.13)}}@keyframes fadeout{0%,30%{opacity:1}50%,100%{opacity:0}}@keyframes fadein{0%,25%{opacity:0}45%,100%{opacity:1}}@keyframes near{0%{transform:scale(.13)}75%,100%{transform:scale(1.75)}}
+@keyframes away{0%{transform:scale(2.9)}75%,100%{transform:scale(.13)}}@keyframes fadeout{0%,30%{opacity:1}50%,100%{opacity:0}}@keyframes fadein{0%,25%{opacity:0}45%,100%{opacity:1}}@keyframes near{0%{transform:scale(.13)}75%,100%{transform:scale(2.9)}}
 .bulb{animation:bulb 1.5s infinite steps(1)}.bulb:nth-child(even){animation-delay:.75s}
 @keyframes bulb{50%{fill:#ff8a3d}}
 #panel{width:100%;max-width:460px;margin:0 auto;padding:16px 20px 20px;display:grid;gap:14px;align-content:start}

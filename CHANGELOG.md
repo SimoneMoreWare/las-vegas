@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- Fixed: on the home screen a car stopped for a moment at the bottom before leaving
+
 ## 0.7.1
 
 - Sending the link in a chat shows a picture and a short description
