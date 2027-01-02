@@ -2,7 +2,7 @@ const test = require('node:test'), assert = require('node:assert'), { spawn } = 
 const PORT = 3911, URL_ = `http://127.0.0.1:${PORT}`;
 let child;
 test.before(async () => {
-  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5 }, stdio: ['ignore', 'pipe', 'inherit'] });
+  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5, GOODBYE_MS: 5 }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok, no) => { child.stdout.once('data', ok); child.once('exit', no); });
 });
 test.after(() => child.kill());
@@ -63,6 +63,8 @@ test('only the host can pause, change the ante and remove players', async () => 
   assert.equal((await post('act', { ...turn, type: 'check', seq: v.turnSeq })).status, 200);
   assert.equal((await post('kick', { ...host, id: ids[0] })).status, 400);
   assert.equal((await post('kick', { ...host, id: ids[1] })).status, 200); await wait();
+  assert.doesNotMatch(b.text, /event: kicked/); // the hand goes on first
+  for (const seat of [host, bob]) await post('act', { ...seat, seq: last(b).turnSeq, type: 'fold' }); await wait();
   assert.match(b.text, /event: kicked/); assert.ok(b.ended); assert.equal((await post('check', bob)).status, 404);
   assert.equal(last(a).phase, 'end'); assert.equal((await post('stats', host)).scores.length, 2);
   a.stop.abort();

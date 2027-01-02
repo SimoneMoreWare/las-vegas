@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.2
+
+- A removed player now plays the current hand to its end, so the host cannot win a pot by removing someone
+- Nobody can win a tournament by removing the last rival, unless they have been away for 5 minutes
+
 ## 0.10.1
 
 - A short drop no longer costs the host their role, and whoever made the table gets it back on return

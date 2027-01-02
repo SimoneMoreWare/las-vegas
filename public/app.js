@@ -145,6 +145,7 @@ function online(seat) {
     let quiet; // the server writes at least every 20 seconds
     const alive = () => { clearTimeout(quiet); quiet = setTimeout(() => stop.abort(), 50000); };
     const state = s => {
+      if (s.leaving.includes(s.me) && !v?.leaving.includes(s.me)) toast(t('youLeave'));
       if (v?.host && v.host !== s.me && s.host === s.me) toast(t('hostNow'));
       if (s.code !== seat.code) { // the host changed it
         if (location.hash.slice(1).toUpperCase() === seat.code) history.replaceState(null, '', location.pathname);
@@ -593,7 +594,7 @@ function drawHost(iHost) {
   $('lockBtn').textContent = t(s.locked ? 'unlock' : 'lock');
   setHTML($('doorNote'), t(s.locked ? 'lockedIs' : 'openIs', `<b>${esc(s.code)}</b>`));
   $('anteNote').textContent = s.nextAnte ? t('anteNext', num(s.nextAnte)) : t('anteIs', num(s.ante));
-  setHTML($('kicks'), s.players.filter(p => p.id !== s.me).map(p => `<div><span>${esc(p.name)}${p.bot ? PC : ''}${p.connected || p.left ? '' : ` (${t('offlineP').toLowerCase()})`}</span>${p.left || p.id === s.safe ? `<small>${t(p.left ? 'leaving' : 'maker')}</small>` : `<button data-id="${esc(p.id)}" class="${p.id === sureId ? 'coral' : ''}">${t(p.id === sureId ? 'sure' : 'remove')}</button>`}</div>`).join('') || t('alone'));
+  setHTML($('kicks'), s.players.filter(p => p.id !== s.me).map(p => `<div><span>${esc(p.name)}${p.bot ? PC : ''}${p.connected || p.left ? '' : ` (${t('offlineP').toLowerCase()})`}</span>${p.left || s.leaving.includes(p.id) || s.keep.includes(p.id) ? `<small>${t(s.keep.includes(p.id) ? p.id === s.owner ? 'maker' : 'inCup' : 'leaving')}</small>` : `<button data-id="${esc(p.id)}" class="${p.id === sureId ? 'coral' : ''}">${t(p.id === sureId ? 'sure' : 'remove')}</button>`}</div>`).join('') || t('alone'));
 }
 $('hostBtn').onclick = () => {
   $('menu').close();

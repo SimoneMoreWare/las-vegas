@@ -4,7 +4,7 @@ const { Game, botMove, botPass } = require('../public/engine.js');
 const PORT = 3912, URL_ = `http://127.0.0.1:${PORT}`, table = { name: 'Ann', ante: 10, stack: 1000 };
 let child, errors = '';
 test.before(async () => {
-  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5, MAX_ROOMS: 30, HOST_AWAY_MS: 300, OWNER_AWAY_MS: 900 }, stdio: ['ignore', 'pipe', 'pipe'] });
+  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5, MAX_ROOMS: 30, HOST_AWAY_MS: 300, OWNER_AWAY_MS: 900, GOODBYE_MS: 60 }, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stderr.on('data', d => errors += d);
   await new Promise((ok, no) => { child.stdout.once('data', ok); child.once('exit', no); });
 });
@@ -110,8 +110,33 @@ test('the host role survives a short drop, passes on after a long one, and retur
   a = await open(ann); a.cut(); await wait(450); assert.equal(host(), 'Bob');
   assert.equal((await post('kick', { ...bob, id })).status, 400);
   a = await open(ann); assert.equal(host(), 'Ann'); assert.equal((await post('pause', { ...bob, on: true })).status, 403);
-  a.cut(); await wait(1000); assert.equal(b.s.safe, null); assert.equal((await post('kick', { ...bob, id })).status, 200); await wait(30); assert.equal(host(), 'Bob');
+  a.cut(); await wait(1000); assert.deepEqual(b.s.keep, []); assert.equal((await post('kick', { ...bob, id })).status, 200); await wait(30); assert.equal(host(), 'Bob');
   b.cut();
   const cat = await post('create', table, '9.0.0.3'), dan = await post('join', { name: 'Dan', code: cat.code }, '9.0.0.4'), d = await open(dan);
   await post('leave', cat); await wait(30); assert.equal(d.s.players.find(p => p.id === d.s.host).name, 'Dan'); d.cut();
+});
+test('removing a player never wins the host a pot or a tournament', async () => {
+  const open = async seat => { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }), o = { cut: () => stop.abort() }; (async () => { for await (const c of r.body) { o.text = (o.text || '') + Buffer.from(c); for (const l of Buffer.from(c).toString().split('\n')) if (l.startsWith('data: {')) o.s = JSON.parse(l.slice(6)); } })().catch(() => {}); await wait(60); return o; };
+  for (const rebuy of [true, false]) {
+    const ann = await post('create', { ...table, rules: { rebuy } }, '9.1.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.1.0.2');
+    const a = await open(ann), b = await open(bob), id = b.s.me, play = async () => { for (let i = 0; i < 60 && a.s.phase !== 'end'; i++) { const who = a.s.turn === a.s.me ? [ann, a] : [bob, b]; if (a.s.phase === 'bet') await post('act', { ...who[0], seq: a.s.turnSeq, type: who[1].s.options?.toCall ? 'call' : 'check' }); await wait(12); } };
+    await post('start', ann); await wait(30);
+    const r = await post('kick', { ...ann, id });
+    if (!rebuy) { assert.equal(r.status, 400); b.cut(); await wait(1000); assert.equal((await post('kick', { ...ann, id })).status, 200); a.cut(); continue; }
+    assert.equal(r.status, 200); await wait(30);
+    assert.equal(a.s.phase, 'bet'); assert.deepEqual(b.s.leaving, [id]); assert.equal(a.s.players.find(p => p.id === id).folded, false);
+    await play(); assert.equal(b.s.phase, 'end'); await wait(120);
+    assert.equal(a.s.phase, 'end'); assert.match(b.text, /event: kicked/); assert.equal((await post('check', bob)).status, 404);
+    assert.ok(a.s.result.showdown, 'the hand was played to the end'); a.cut();
+  }
+});
+test('in a tournament a troublemaker can be removed, the last rival cannot', async () => {
+  const ann = await post('create', { ...table, rules: { rebuy: false } }, '9.2.0.1'), seats = [ann], ids = [];
+  for (const name of ['Bob', 'Cat']) seats.push(await post('join', { name, code: ann.code }, '9.2.0.2'));
+  const stops = [];
+  for (const s of seats) { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(s), signal: stop.signal }), from = r.body.getReader(); ids.push(JSON.parse(Buffer.from((await from.read()).value).toString().split('\n')[0].slice(6)).me); (async () => { while (!(await from.read()).done); })().catch(() => {}); stops.push(stop); }
+  assert.equal((await post('start', ann)).status, 200);
+  assert.equal((await post('kick', { ...ann, id: ids[1] })).status, 200);
+  assert.equal((await post('kick', { ...ann, id: ids[2] })).status, 400);
+  stops.forEach(s => s.abort());
 });

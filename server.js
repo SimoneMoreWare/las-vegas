@@ -4,7 +4,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { Game, checkRules, botMove, botPass } = require('./public/engine.js');
 
 const PORT = process.env.PORT || 3000;
-const TURN_MS = +process.env.TURN_MS || 45000, AWAY_MS = +process.env.AWAY_MS || 12000, REVEAL_MS = +process.env.REVEAL_MS || 1300, BOT_MS = +process.env.BOT_MS || 1200;
+const TURN_MS = +process.env.TURN_MS || 45000, AWAY_MS = +process.env.AWAY_MS || 12000, REVEAL_MS = +process.env.REVEAL_MS || 1300, BOT_MS = +process.env.BOT_MS || 1200, GOODBYE_MS = +process.env.GOODBYE_MS || 6000;
 const EMPTY_ROOM_MS = 30 * 60000, MAX_ROOMS = +process.env.MAX_ROOMS || 500;
 // A short drop does not cost the host their role, and whoever made the table gets it back on return.
 const HOST_AWAY_MS = +process.env.HOST_AWAY_MS || 30000, OWNER_AWAY_MS = +process.env.OWNER_AWAY_MS || 5 * 60000;
@@ -60,7 +60,7 @@ const push = (r, m) => { if (r.writableLength > MAX_WAITING) r.destroy(); else r
 class Room {
   constructor(code, ante, stack, rules) {
     this.code = code; this.game = new Game({ ante, stack, rules, randInt: n => crypto.randomInt(n) });
-    this.tokens = new Map(); this.streams = new Map(); this.away = new Map(); this.owner = this.host = null; // away: player -> since when this.seenSeq = -1; this.paused = this.locked = false; this.emptySince = Date.now();
+    this.tokens = new Map(); this.streams = new Map(); this.away = new Map(); this.leaving = new Set(); this.owner = this.host = null; // away: player -> since when this.seenSeq = -1; this.paused = this.locked = false; this.emptySince = Date.now();
   }
   join(name) {
     const id = crypto.randomUUID(), token = crypto.randomBytes(24).toString('hex');
@@ -71,23 +71,36 @@ class Room {
     return { code: this.code, token };
   }
   leave(id, kicked) {
-    this.game.leave(id); this.away.delete(id);
+    this.game.leave(id); this.away.delete(id); this.leaving.delete(id);
     if (this.owner === id) this.owner = null;
     for (const [token, x] of this.tokens) if (x === id) { this.tokens.delete(token); seats.delete(token); }
     for (const r of this.streams.get(id) || []) r.end(kicked ? 'event: kicked\ndata: 1\n\n' : undefined);
     this.streams.delete(id);
   }
+  // Removing a player must never win the host a pot or a tournament: a hand in progress is played to its end,
+  // and the last two in a tournament can only be removed after being away for a while.
+  kick(id) {
+    const g = this.game, p = g.get(id);
+    if (g.running && p.inHand && !p.folded) this.leaving.add(id); else this.leave(id, true);
+  }
+  sendOff() { clearTimeout(this.leaveTimer); this.leaveTimer = null; for (const id of this.leaving) this.leave(id, true); }
+  awayLong(id) { return Date.now() - (this.away.get(id) ?? Date.now()) >= OWNER_AWAY_MS; }
+  get keep() {
+    const g = this.game, cup = !g.rules.rebuy && g.hand !== g.from && !g.champion;
+    const racing = g.players.filter(p => !p.left && !this.leaving.has(p.id) && p.chips + (g.running ? p.total : 0) > 0);
+    return g.players.filter(p => !p.left && (cup && racing.length < 3 && racing.includes(p) || p.id === this.owner) && !this.awayLong(p.id)).map(p => p.id);
+  }
   // Call after every change: picks the host, schedules the next step and tells everyone.
   sync() {
+    // Time to see how the hand ended, then goodbye.
+    if (this.leaving.size && !this.game.running) this.leaveTimer ??= setTimeout(() => { this.sendOff(); this.sync(); }, GOODBYE_MS);
     const g = this.game, now = Date.now(), people = g.players.filter(p => !p.bot && !p.left), here = people.filter(p => p.connected);
     for (const p of g.players) if (g.phase === 'pass' && p.bot && p.inHand && !p.folded && !p.give) g.give(p.id, botPass(g.view(p.id)));
     const gone = id => now - (this.away.get(id) ?? now), host = people.find(p => p.id === this.host);
     if (here.some(p => p.id === this.owner)) this.host = this.owner;
     else if (!host || !host.connected && gone(host.id) >= HOST_AWAY_MS) this.host = (here[0] || host || people[0] || {}).id || null;
-    // The maker of the table cannot be removed during a short absence.
-    this.safe = this.owner && gone(this.owner) < OWNER_AWAY_MS ? this.owner : null;
     clearTimeout(this.awayTimer);
-    const next = [[this.host, HOST_AWAY_MS], [this.owner, OWNER_AWAY_MS]].filter(([id]) => this.away.has(id)).map(([id, ms]) => ms - gone(id)).filter(ms => ms > 0);
+    const next = [[this.host, HOST_AWAY_MS], ...[...this.away.keys()].map(id => [id, OWNER_AWAY_MS])].filter(([id]) => this.away.has(id)).map(([id, ms]) => ms - gone(id)).filter(ms => ms > 0);
     if (next.length && here.length) this.awayTimer = setTimeout(() => this.sync(), Math.min(...next) + 5);
     clearTimeout(this.timer);
     if (this.paused) this.seenSeq = -1; // a full turn again after the break
@@ -107,7 +120,7 @@ class Room {
   step(fn) { try { fn(); this.sync(); } catch (e) { console.error(e); } }
   message(id) {
     const g = this.game, left = this.timed && !this.paused ? Math.max(0, this.deadline - Date.now()) : null;
-    return 'data: ' + JSON.stringify({ ...g.view(id), code: this.code, host: this.host, safe: this.safe, paused: this.paused, locked: this.locked, left, turnMs: TURN_MS }) + '\n\n';
+    return 'data: ' + JSON.stringify({ ...g.view(id), code: this.code, host: this.host, owner: this.owner, keep: this.keep, leaving: [...this.leaving], paused: this.paused, locked: this.locked, left, turnMs: TURN_MS }) + '\n\n';
   }
   connect(id, res) {
     const set = this.streams.get(id);
@@ -147,7 +160,7 @@ function authHost(b) {
   return a.room.host === a.id ? a : fail(403, 'host_only');
 }
 
-function close(room) { clearTimeout(room.timer); clearTimeout(room.awayTimer); rooms.delete(room.code); for (const token of room.tokens.keys()) seats.delete(token); }
+function close(room) { clearTimeout(room.timer); clearTimeout(room.awayTimer); clearTimeout(room.leaveTimer); rooms.delete(room.code); for (const token of room.tokens.keys()) seats.delete(token); }
 function freeCode() {
   let code;
   do code = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
@@ -194,6 +207,7 @@ const api = {
     const { room } = authHost(b);
     if (room.paused) fail(409, 'paused');
     const g = room.game;
+    if (!g.running) room.sendOff();
     if (g.rules.rebuy && !g.running) for (const p of g.players) if (p.bot && !p.chips) g.rebuy(p.id);
     g.start(); room.sync(); return {};
   },
@@ -205,8 +219,8 @@ const api = {
   ante(b) { const { room } = authHost(b); room.game.setAnte(b.ante); room.sync(); return {}; },
   kick(b) {
     const { room, id } = authHost(b);
-    if (b.id === id || b.id === room.safe || !room.game.players.some(p => p.id === b.id && !p.left)) fail(400, 'bad_request');
-    room.leave(b.id, true); room.sync(); return {};
+    if (b.id === id || room.keep.includes(b.id) || !room.game.players.some(p => p.id === b.id && !p.left)) fail(400, 'bad_request');
+    room.kick(b.id); room.sync(); return {};
   },
   stats(b) { return auth(b).room.game.stats(); },
   rebuy(b) { const { room, id } = auth(b); room.game.rebuy(id); room.sync(); return {}; },
