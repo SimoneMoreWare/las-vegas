@@ -44,7 +44,7 @@ test('reactions reach the table, unknown and rapid ones do not', async () => {
   assert.match(got, /event: react\ndata: \{"id":"[^"]+","kind":"clap"\}/); assert.doesNotMatch(got, /laugh/);
 });
 test('manifest and icons are served, other files are not', async () => {
-  for (const f of ['style.css', 'text.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) assert.equal((await fetch(`${URL_}/${f}`)).status, 200);
+  for (const f of ['style.css', 'text.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'preview.jpg']) assert.equal((await fetch(`${URL_}/${f}`)).status, 200);
   for (const f of ['server.js', '../server.js', 'package.json']) assert.equal((await fetch(`${URL_}/${f}`)).status, 404);
 });
 test('only the host can pause, change the ante and remove players', async () => {

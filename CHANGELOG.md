@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- Sending the link in a chat shows a picture and a short description
+
 ## 0.7.0
 
 - New table option: an ace counts 1 or 11, never both. Off by default

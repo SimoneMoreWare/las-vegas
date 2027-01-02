@@ -23,7 +23,7 @@ The terminal prints the address to open from phones on the same Wi-Fi.
 ## Host it
 
 On render.com choose New > Blueprint and select this repository: `render.yaml` holds the configuration.
-Any host that keeps one Node process running works. Use a single instance: tables live in memory
+Any host that keeps one Node process running works; put its address in the `og:` lines of `public/index.html`. Use a single instance: tables live in memory
 and are lost when the server restarts.
 
 Table creation and joining are limited per address. Behind a proxy, set `CLIENT_IP_HEADER` to the header
