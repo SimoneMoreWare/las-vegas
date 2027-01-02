@@ -54,6 +54,7 @@ stateDiagram-v2
     bet --> reveal: betting is over
     reveal --> bet: one card turned over
     bet --> end: last card done, or all others fold
+    reveal --> reveal: two players left, no more betting
     reveal --> end: someone has no cards left
     end --> bet: next hand
 ```
@@ -102,6 +103,11 @@ that seat with the normal computer player, which sees only what the seat itself 
 tournament ends. Their result is closed when they leave, with the chips already bet counted as lost: what the computer
 wins or loses afterwards is scored apart, so the scores still add up to zero. Without a tournament, a seat is freed
 after 10 minutes away.
+
+**Two players left.** With two hands the high and the low usually go one each: in a simulation of 60,000 deals, 86% ended
+with a split pot or a tie, so betting mostly moved chips back and forth. Inside a hand that started with more players, betting
+therefore stops at two, except for one round when someone holds a single card. In a tournament the last two play one
+final hand with everything in the pot. A table of only two people from the start plays with normal bets.
 
 **An ace worth 1 or 11, but not both** (table option). Whoever would win high and low with the same ace must give up
 one. The engine tries both values and keeps the one that pays that player more. An ace keeps one value across all

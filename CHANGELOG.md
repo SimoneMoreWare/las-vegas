@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0
+
+Changes that came from the first evening with real players.
+
+- No rank appears twice in the middle any more, in every version. It is still an option for whoever wants it
+- When a hand is down to two players, betting stops and the cards are turned over. If one of them has a single card left there is one last round of bets
+- When only two players still have chips, one last hand with everything in the pot decides the tournament
+- Type the figure you want to bet, or use − and +. The slider is still there
+- Whoever plays for the first time is guided during the game with friends too, including what check, call, raise and fold mean
+- Swipe left and right through the demo on the home screen
+- Cards no longer stick out of the table or cover the next player, with any number of players
+
 ## 0.11.0
 
 - Nobody can remove another player any more, not even the host

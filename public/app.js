@@ -29,7 +29,8 @@ const tErr = e => TEXT[lang]['err_' + e.message] || t('err_generic');
 const SHAPE = ['hand', 'board', 'open', 'faces', 'pass', 'unpaired', 'twoWinners'];
 const CHOICES = { rebuy: [false, true], hand: [3, 4, 5], board: [3, 4, 5, 6], open: [0, 1, 2, 3], limit: ['none', 'pot', 'fixed'], faces: [false, true], twoWinners: [false, true], oneAce: [false, true], pass: [false, true], unpaired: [false, true], grow: [0, 5, 10, 20] };
 let setup;
-try { setup = checkRules(store.get('rules') || { rebuy: false }); } catch { setup = checkRules({ rebuy: false }); }
+// 'rules' is where versions before 0.12 kept them, when repeated ranks in the middle were normal.
+try { setup = checkRules(store.get('setup') || { rebuy: false, ...store.get('rules'), unpaired: true }); } catch { setup = checkRules({ rebuy: false }); }
 const FIRST = checkRules({ rebuy: false });
 const shapeOf = name => ({ ...RULES, ...PRESETS[name] });
 const presetOf = r => Object.keys(PRESETS).find(n => SHAPE.every(k => shapeOf(n)[k] === r[k])) || 'custom';
@@ -46,7 +47,7 @@ function drawOptions() {
 function changeSetup(x) {
   setup = { ...setup, ...x };
   if (setup.open >= setup.board) setup.open = setup.board - 1;
-  store.set('rules', setup);
+  store.set('setup', setup);
   const id = document.activeElement?.id;
   drawOptions(); drawRules(); $(id)?.focus();
 }
@@ -240,6 +241,8 @@ function floating(cls, text, [x, y], frames, opts) {
   const el = document.createElement('div');
   el.className = cls; el.textContent = text; el.style.left = x + 'px'; el.style.top = y + 'px';
   document.body.append(el);
+  // Never past the edge of the screen.
+  const half = el.offsetWidth / 2 + 6; if (cls === 'plus') el.style.left = Math.max(half, Math.min(innerWidth - half, x)) + 'px';
   const ms = opts.duration + (opts.delay || 0);
   if (el.animate) el.animate(frames, { fill: 'both', ...opts });
   setTimeout(() => el.remove(), ms + 60);
@@ -348,7 +351,7 @@ function drawRail(s, me, wins) {
 /* ---- Drawing the table ---- */
 function render(s) {
   const newTable = !v; v = s; s.at ??= Date.now();
-  if (newTable) { drawRules(); was = null; potShown = 0; }
+  if (newTable) { drawRules(); was = null; potShown = 0; guided ||= !store.get('learned'); taught = {}; guidedHands = 0; }
   if (pickSeq !== s.turnSeq) { pickSeq = s.turnSeq; picks = []; }
   const left = s.left == null ? null : Math.max(0, s.left - (Date.now() - s.at));
   if ($('setup').open) $('setup').close();
@@ -364,7 +367,7 @@ function render(s) {
 
   /* other players */
   const n = foes.length;
-  $('foes').className = n > 4 ? 'many' : '';
+  $('foes').className = n > 4 ? 'many' : n === 4 ? 'four' : '';
   $('foes').style.setProperty('--cols', n <= 3 ? Math.max(1, n) : n === 4 ? 4 : Math.ceil(n / 2)); $('foes').style.setProperty('--all', Math.max(1, n));
   setHTML($('foes'), foes.map((p, k) => {
     const open = end && s.result.showdown && p.inHand && !p.folded, kept = p.cards.filter(c => c && !c.gone), out = !s.rules.rebuy && !p.chips && (end || !p.inHand);
@@ -402,13 +405,14 @@ function render(s) {
   else if (s.phase === 'pass') {
     const to = s.passing, two = to && to.next === to.prev, line = (id, k) => `<p>${t('passTo', nameOf(id))} <em>${picks[k] == null ? t('tapCard') : cardName(me.cards[picks[k]])}</em></p>`;
     msg = !to ? `<p>${t('passWait')}</p>` : two ? `<p>${t('passBoth', nameOf(to.next))}</p>` : `<p>${t('passing')}</p>` + line(to.next, 0) + line(to.prev, 1);
-  } else if (s.phase === 'reveal') msg = `<p>${t('revealing')}</p>`;
+  } else if (s.phase === 'reveal') msg = s.final ? `<p><em>${t('final')}.</em> ${t('finalRule')}</p>` : `<p>${t(s.duel ? 'duel' : 'revealing')}</p>`;
   else if (s.phase === 'bet') {
     msg = s.options ? `<p>${t('yourTurn')}</p>` : `<p>${t('turnOf', esc(turnP.name))}</p>`;
+    if (s.duel && s.lastBet) msg += `<p>${t('lastBet')}</p>`;
     const got = s.board.filter(Boolean).length === s.rules.open ? me.cards.filter(c => c.from) : [];
     if (got.length) msg += `<p>${t('gotCards', got.map(c => `<em>${cardName(c)}</em> ${t('from', '').trim()} ${esc(c.from)}`).join(', '))}</p>`;
   } else if (end) {
-    msg = (s.champion ? `<p class="big champ">${s.champion.id === s.me ? t('youChampion') : t('champion', esc(s.champion.name))}</p>` : '') +
+    msg = (s.champion ? `<p class="big champ">${s.champion.id === s.me ? t('youChampion') : t('champion', esc(s.champion.name))}</p>` : '') + (s.result.final === 'chips' ? `<p>${t('finalChips')}</p>` : s.result.final === 'level' ? `<p>${t('finalLevel')}</p>` : s.finalNext ? `<p>${t('finalNext')}</p>` : '') +
       wins.map(w => `<p>${w.id === s.me ? t('youWin') : t('wins', esc(w.name))} <em>${num(w.amount)}</em> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('');
   }
   setHTML($('msg'), msg);
@@ -456,18 +460,30 @@ function drawActs(me, iHost, able, host) {
     const again = s.champion || s.solo && !me.chips && !s.rules.rebuy;
     if (again) h = lead ? b('restart', t('restart'), 'gold', 'N') : note(t('waitRestart', esc(host.name)));
     else if (!me.chips && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
-    else if (lead) h = (iHost && s.phase === 'lobby' && !s.solo && s.players.length < s.seats ? b('bot', t('addBot')) : '') + b('start', s.phase === 'lobby' ? t('deal') : t('nextHand'), 'gold', 'N', able < 2 && !s.solo);
+    else if (lead) h = (iHost && s.phase === 'lobby' && !s.solo && s.players.length < s.seats ? b('bot', t('addBot')) : '') + b('start', s.phase === 'lobby' ? t('deal') : t(s.finalNext ? 'final' : 'nextHand'), 'gold', 'N', able < 2 && !s.solo);
     else h = note(t('deals', esc(host.name)));
     if (s.phase === 'end' && curio?.hand === s.hand) h = b('curio', t('curio'), '', 'O') + h;
   } else if (!me.chips && !me.inHand && s.rules.rebuy) h = b('rebuy', t('rebuy', num(s.stack)), 'gold');
   setHTML($('acts'), h);
 }
 const redrawActs = () => { const s = v; drawActs(s.players.find(p => p.id === s.me), s.me === s.host, s.players.filter(p => (p.connected || p.auto) && p.chips > 0).length, s.players.find(p => p.id === s.host)); };
-function setAmount(x) {
+function setAmount(x, typing = false) {
   const o = v.options;
-  x = Math.round(Math.max(o.minTo, Math.min(o.maxTo, x)));
+  x = Math.round(Math.min(o.maxTo, typing ? x : Math.max(o.minTo, x)));
+  const low = x < o.minTo; // only while typing: 8 may become 80
+  typed = typing ? String(x || '') : '';
   $('slider').value = x; $('amount').textContent = (x === o.all ? 'All-in ' : v.curBet ? t('raiseTo') : '') + num(x); $('amount')._v = x;
+  $('amount').classList.toggle('low', low); $('least').textContent = t('from1to', num(o.minTo)).replace('#', num(o.maxTo));
+  const go = $('acts').querySelector('[data-a=raise]'); if (go) go.disabled = low;
 }
+// Typing the figure: on the phone with our own keys, which leave the table in view, on a computer with the keyboard.
+let typed = '', pad = store.get('pad') !== false;
+$('keys').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, '⌫'].map(k => `<button data-k="${k}"${k === '⌫' ? ' data-ta="erase"' : ''}>${k}</button>`).join('');
+const typeKey = k => setAmount(+(k === 'C' ? 0 : k === '⌫' ? (typed || String($('amount')._v)).slice(0, -1) : typed + k), true);
+function showPad() { $('raise').classList.toggle('pad', pad); $('keys').hidden = !pad; $('slider').hidden = pad; $('padBtn').textContent = t(pad ? 'slide' : 'keypad'); }
+$('keys').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k && v?.options) typeKey(k); };
+$('padBtn').onclick = () => { pad = !pad; store.set('pad', pad); showPad(); if (v?.options) setAmount($('amount')._v); };
+for (const [id, d] of [['less', -1], ['moreAmt', 1]]) $(id).onclick = () => { if (v?.options) setAmount($('amount')._v + d * v.ante); };
 $('slider').oninput = e => {
   const o = v?.options; if (!o) return;
   const x = +e.target.value, st = v.ante;
@@ -481,7 +497,7 @@ $('presets').onclick = e => {
 $('acts').onclick = e => {
   const a = e.target.closest('button')?.dataset.a, o = v?.options;
   if (!a) return;
-  if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; $('presets').lastElementChild.textContent = o.maxTo === o.all ? 'All-in' : t('max'); raiseSeq = v.turnSeq; $('raise').hidden = false; setAmount(o.minTo); if (matchMedia('(hover:hover)').matches) $('slider').focus(); return redrawActs(); }
+  if (a === 'open') { $('slider').min = o.minTo; $('slider').max = o.maxTo; $('presets').lastElementChild.textContent = o.maxTo === o.all ? 'All-in' : t('max'); raiseSeq = v.turnSeq; $('raise').hidden = false; showPad(); redrawActs(); return setAmount(o.minTo); }
   if (a === 'curio') return showCurio();
   if (a === 'back') { $('raise').hidden = true; return redrawActs(); }
   if (a === 'iam') return link.send('back');
@@ -503,6 +519,7 @@ $('hand').onclick = e => {
 // Keys for computers: the letters are shown on the buttons.
 addEventListener('keydown', e => {
   if (!v || e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('dialog[open]')) return;
+  if (!$('raise').hidden && v.options && (/^[0-9]$/.test(e.key) || e.key === 'Backspace')) { e.preventDefault(); return typeKey(e.key === 'Backspace' ? '⌫' : e.key); }
   const find = (...names) => names.map(n => $('acts').querySelector(`[data-a="${n}"]`)).find(Boolean);
   const el = { f: () => find('fold'), c: () => find('check', 'call'), r: () => find('open', 'only'), n: () => find('start', 'restart'), o: () => find('curio'), escape: () => find('back'), enter: () => e.target.closest?.('button') ? null : find('raise') }[e.key.toLowerCase()]?.();
   if (el && !el.disabled) { e.preventDefault(); el.click(); }
@@ -520,7 +537,7 @@ async function fillStats(box) {
     return `<li>${ava(p.name)}<b>${esc(p.name)}</b><b class="${p.net > 0 ? 'up1' : p.net < 0 ? 'down1' : ''}">${sign(p.net)}</b><small>${notes.join(', ')}</small></li>`;
   }).join('');
   box.querySelector('.past').innerHTML = d.history.map(h => `<div><small>${t('handNo', h.hand)}, ${t('potIs', num(h.pot)).toLowerCase()}</small>
-    ${h.wins.map(w => `<p>${w.id === v.me ? t('youWin') : t('wins', esc(w.name))} <b>${num(w.amount)}</b> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('')}
+    ${h.final && h.final !== 'all' ? `<p>${t('finalSplit')}</p>` : ''}${h.wins.map(w => `<p>${w.id === v.me ? t('youWin') : t('wins', esc(w.name))} <b>${num(w.amount)}</b> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('')}
     ${h.board.length ? `<div class="minis">${h.board.map(mini).join('')}</div>` : ''}
     ${h.hands.length ? h.hands.map(p => `<div class="minis"><span>${esc(p.name)}</span>${p.cards.map(mini).join('')}</div>`).join('') : `<small>${t('noShow')}</small>`}</div>`).join('') || `<p>${t('noHands')}</p>`;
   return true;
@@ -621,17 +638,26 @@ $('kicks').onclick = e => {
   link.send('unbot', { id });
 };
 
-/* ---- The guide: a few words during the very first hand, then never again ---- */
-let guided = false;
+/* ---- The guide: a few words while playing the first hand, alone or with friends, then never again ---- */
+let guided = false, taught = {}, guidedHands = 0;
 function coach(s, me) {
   let say;
   const T = TEXT[lang].coach, wins = s.result?.wins || [], up = s.board.filter(Boolean), c = up.at(-1), kept = me.cards.filter(x => !x.gone);
-  if (!guided || s.hand !== 1) say = '';
+  // Each explanation of the buttons stays for the whole turn in which it first appears.
+  const turnText = k => (taught[k] ??= s.turnSeq) === s.turnSeq && T[k];
+  if (guidedHands && guided && s.phase !== 'end' && guidedHands < s.hand && (s.solo || taught.done)) guided = false;
+  if (!guided || me.auto || s.paused) say = '';
+  else if (s.phase === 'lobby') say = T.lobby;
+  else if (!me.inHand) say = me.chips ? T.wait : '';
+  else if (s.passing) say = T.pass;
   else if (s.phase === 'end') {
     const tags = wins.flatMap(w => w.tags);
     say = tags.includes('vegas') ? T.vegas : tags.includes('solo') ? T.solo : wins.some(w => w.tags.includes('max') && w.tags.includes('min')) ? T.both : T.split;
-    store.set('learned', true);
+    // Whoever folds at once has not seen much: they are guided again in the next hand.
+    if (guidedHands !== s.hand) { guidedHands = s.hand; taught.n = (taught.n || 0) + 1; if (!me.folded || s.solo || taught.n > 2) { taught.done = true; store.set('learned', true); } }
   } else if (me.folded) say = T.folded;
+  else if (s.options && (s.options.toCall ? turnText('call') : turnText('check'))) say = s.options.toCall ? T.call(num(s.options.toCall)) : T.check;
+  else if (s.duel) say = '';
   else if (!c) say = T.start(low(kept), high(kept));
   else say = me.cards.some(x => x.gone && x.r === c.r) ? T.hit(RANK[c.r], kept.length) : T.miss(RANK[c.r], [...new Set([low(kept), high(kept)])].join(' / '));
   $('coach').hidden = !say; $('coachOff').hidden = s.phase === 'end'; $('game').classList.toggle('guided', !!say); $('game').classList.toggle('done', s.phase === 'end');
@@ -661,7 +687,16 @@ function drawDemo() {
 // It waits while nobody can see it.
 function nextDemo() { if (document.hidden || $('home').hidden) return void (demoTimer = setTimeout(nextDemo, 1000)); demoAt = (demoAt + 1) % DEMO_MS.length; drawDemo(); }
 // A tap takes over: from there each step waits for the next tap.
-$('demo').onclick = e => { const i = e.target.closest('#dots button')?.dataset.i; demoAuto = false; demoAt = i ? +i : (demoAt + 1) % DEMO_MS.length; drawDemo(); };
+// Swiping left or right turns the pages; up and down still scrolls.
+let swipeFrom = null, swiped = 0;
+$('demo').addEventListener('touchstart', e => { swipeFrom = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+$('demo').addEventListener('touchend', e => {
+  if (!swipeFrom) return;
+  const dx = e.changedTouches[0].clientX - swipeFrom[0], dy = e.changedTouches[0].clientY - swipeFrom[1]; swipeFrom = null;
+  if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  swiped = Date.now(); demoAuto = false; demoAt = Math.max(0, Math.min(DEMO_MS.length - 1, demoAt + (dx < 0 ? 1 : -1))); drawDemo();
+}, { passive: true });
+$('demo').onclick = e => { if (Date.now() - swiped < 400) return; const i = e.target.closest('#dots button')?.dataset.i; demoAuto = false; demoAt = i ? +i : (demoAt + 1) % DEMO_MS.length; drawDemo(); };
 
 /* ---- Joining and leaving ---- */
 function home(leave) {

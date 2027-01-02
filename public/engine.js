@@ -12,12 +12,12 @@
   // unpaired: no repeated rank in the middle; twoWinners: high and low go to different players
   // oneAce: an ace counts 1 or 11, never both, so it cannot win high and low together
   // limit: none, pot or fixed; rebuy: false means out when the chips run out; grow: the ante doubles every N hands
-  const RULES = { hand: 3, board: 5, open: 0, faces: false, pass: false, unpaired: false, twoWinners: false, oneAce: false, limit: 'none', rebuy: true, grow: 0 };
+  const RULES = { hand: 3, board: 5, open: 0, faces: false, pass: false, unpaired: true, twoWinners: false, oneAce: false, limit: 'none', rebuy: true, grow: 0 };
   const PRESETS = {
     classic: {},
     light: { board: 4, open: 2 },
     four: { hand: 4 },
-    pips: { hand: 5, pass: true, unpaired: true }
+    pips: { hand: 5, pass: true }
   };
   function checkRules(x) {
     const r = { ...RULES };
@@ -81,7 +81,8 @@
       Object.assign(this, { ante, stack, randInt, players: [], phase: 'lobby', hand: 0, board: [], shown: 0,
         turn: null, turnSeq: 0, curBet: 0, minRaise: ante, dealer: null, result: null,
         nextAnte: null, history: [], past: [],
-        rules: checkRules(rules), baseAnte: ante, from: 0, someoneOut: false, champion: null, raises: 0 });
+        rules: checkRules(rules), baseAnte: ante, from: 0, someoneOut: false, champion: null, raises: 0,
+        dealt: 0, final: false, lastBet: false });
     }
     get(id) { return this.players.find(p => p.id === id); }
     get running() { return ['pass', 'bet', 'reveal'].includes(this.phase); }
@@ -128,17 +129,22 @@
       if (!p || p.chips > 0 || (this.running && p.inHand)) err('cannot_rebuy');
       p.chips = this.stack; p.rebuys++;
     }
+    win(p) { p.titles++; this.champion = { id: p.id, name: p.name }; }
+    // With two players most hands just split the pot, so a tournament that is down to two ends with one last hand.
+    get finalNext() { return this.cup && this.someoneOut && !this.running && this.players.filter(p => !p.left && p.chips > 0).length === 2; }
+    // The same inside a hand that started with more players: when two are left, betting stops.
+    get duel() { return this.final || this.dealt > 2 && this.live.length === 2; }
     // Without rebuys, the last player with chips wins.
     crown() {
       if (this.rules.rebuy || this.running || this.champion || this.hand === this.from) return;
       const alive = this.players.filter(p => !p.left && p.chips > 0);
       if (this.players.some(p => !p.chips)) this.someoneOut = true;
-      if (alive.length === 1) { alive[0].titles++; this.champion = { id: alive[0].id, name: alive[0].name }; }
+      if (alive.length === 1) this.win(alive[0]);
     }
     restart() {
       if (!this.champion) err('bad_move');
       for (const p of this.players) Object.assign(p, { chips: this.stack, base: null, rebuys: 0, hands: 0, vegas: 0, cards: [], inHand: false, folded: false, total: 0, last: '' });
-      this.past = []; this.history = []; this.champion = null; this.someoneOut = false; this.from = this.hand;
+      this.past = []; this.history = []; this.champion = null; this.someoneOut = false; this.from = this.hand; this.final = false;
       this.ante = this.baseAnte; this.nextAnte = null; this.board = []; this.shown = 0; this.result = null; this.phase = 'lobby'; this.turnSeq++;
     }
     // Mid-hand the new ante waits for the next deal.
@@ -169,6 +175,7 @@
       this.players = this.players.filter(p => !p.left);
       const inHand = this.ready();
       this.dealer = order.find(p => inHand.includes(p)).id;
+      this.final = this.finalNext; this.dealt = inHand.length; this.lastBet = false;
       if (this.nextAnte) { this.ante = this.nextAnte; this.nextAnte = null; }
       const played = this.hand - this.from, { rules } = this;
       if (rules.grow && played && played % rules.grow === 0) this.ante = Math.min(this.ante * 2, this.stack);
@@ -184,7 +191,7 @@
         Object.assign(p, { inHand: on, folded: false, bet: 0, total: 0, acted: false, last: '', cards: [] });
         if (on) {
           p.cards = d.splice(0, rules.hand).map(c => ({ ...c, gone: false }));
-          const a = Math.min(this.ante, p.chips);
+          const a = this.final ? p.chips : Math.min(this.ante, p.chips);
           p.chips -= a; p.total = a; p.hands++;
         }
       }
@@ -237,6 +244,11 @@
       this.curBet = 0; this.raises = 0; this.minRaise = this.ante;
       for (const p of this.players) { p.bet = 0; p.acted = false; if (p.inHand && !p.folded) p.last = p.chips ? '' : 'allin'; }
       if (this.players.filter(p => this.canAct(p)).length < 2) return this.close();
+      // Two left: no more betting, except once, when someone is a single card away from Las Vegas.
+      if (this.duel) {
+        if (this.lastBet || !this.live.some(p => p.cards.filter(c => !c.gone).length === 1)) return this.close();
+        this.lastBet = true;
+      }
       this.phase = 'bet';
       this.next(this.dealer);
     }
@@ -307,6 +319,7 @@
 
     settle() {
       const won = {}, tags = {}, live = this.live;
+      if (this.final && live.length === 2) return this.settleFinal(live);
       const give = (ids, amount, tag) => split(amount, ids.length).forEach((a, i) => {
         won[ids[i]] = (won[ids[i]] || 0) + a;
         if (tag) (tags[ids[i]] = tags[ids[i]] || new Set()).add(tag);
@@ -342,13 +355,31 @@
       this.result = { pot, ace, showdown: live.length > 1,
         wins: Object.keys(won).filter(id => won[id]).map(id => ({ id, name: this.get(id).name, amount: won[id], tags: [...(tags[id] || [])] })) };
       for (const p of live) if (p.cards.every(c => c.gone)) p.vegas++;
+      this.finish(live);
+      this.crown();
+    }
+    finish(live) {
+      const { pot } = this.result;
       this.history = [...this.history, {
-        hand: this.hand, pot, board: this.board.slice(0, this.shown), wins: this.result.wins,
+        hand: this.hand, pot, board: this.board.slice(0, this.shown), wins: this.result.wins, final: this.result.final,
         hands: live.length > 1 ? live.map(p => ({ id: p.id, name: p.name, cards: p.cards.map(c => ({ r: c.r, s: c.s, gone: c.gone })) })) : []
       }].slice(-KEEP_HANDS);
       for (const p of this.players) p.bet = 0;
       this.turn = null; this.turnSeq++; this.phase = 'end';
-      this.crown();
+    }
+
+    // The last hand of a tournament: whoever takes the whole pot wins. If it is split, whoever has more chips does.
+    settleFinal(live) {
+      const left = live.map(p => p.cards.filter(c => !c.gone)), pot = this.pot;
+      const w = (this.rules.oneAce ? oneAce([{ amount: pot, in: [0, 1] }], left, this.rules) : [compare(left, [0, 1], this.rules)])[0];
+      const all = w.vegas ? w.vegas : w.max.length === 1 && w.min.length === 1 && w.max[0] === w.min[0] ? w.max : [], p = all.length === 1 ? live[all[0]] : null;
+      if (p) p.chips += pot; else for (const q of live) q.chips += q.total;
+      const [a, b] = live, champ = p || (a.chips === b.chips ? null : a.chips > b.chips ? a : b);
+      this.result = { pot, ace: {}, showdown: true, final: p ? 'all' : champ ? 'chips' : 'level',
+        wins: p ? [{ id: p.id, name: p.name, amount: pot, tags: w.vegas ? ['vegas'] : ['max', 'min'] }] : [] };
+      for (const q of live) if (q.cards.every(c => c.gone)) q.vegas++;
+      this.finish(live);
+      if (champ) { this.someoneOut = true; this.win(champ); }
     }
 
     // What `me` is allowed to see: other players' hidden cards and face-down board cards are null.
@@ -358,6 +389,7 @@
         rules: this.rules, champion: this.champion, seats: seats(this.rules),
         passing: this.phase === 'pass' && mine?.inHand && !mine.folded && !mine.give ? this.neighbours(me) : null,
         me, phase: this.phase, hand: this.hand, ante: this.ante, nextAnte: this.nextAnte, stack: this.stack, dealer: this.dealer,
+        final: this.final, finalNext: this.finalNext, duel: this.running && this.duel, lastBet: this.lastBet,
         pot: this.phase === 'end' ? this.result.pot : this.pot,
         turn: this.turn, turnSeq: this.turnSeq, curBet: this.curBet, options: this.options(me), result: this.result,
         board: this.board.map((c, i) => i < this.shown ? c : null),
@@ -386,8 +418,11 @@
       // A card still in hand cannot match a rank already turned over.
       const draw = () => d.splice(d.findIndex(c => !up.some(u => same(c, u, rules))), 1)[0];
       let hands = [mine, ...foes.map(n => Array.from({ length: n }, draw))];
-      for (let k = up.length; k < v.board.length && hands.every(h => h.length); k++) {
+      const middle = new Set(up.map(c => c.r));
+      for (let k = up.length; k < v.board.length && d.length && hands.every(h => h.length); k++) {
         const c = d.pop();
+        if (rules.unpaired && middle.has(c.r)) { k--; continue; }
+        middle.add(c.r);
         hands = hands.map(h => h.filter(x => !same(x, c, rules)));
       }
       const w = winners(hands, rules), part = a => a.includes(0) ? 1 / a.length : 0;

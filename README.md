@@ -21,7 +21,7 @@ Watch it with music: [English](docs/video-en.mp4) · [Italiano](docs/video-it.mp
 
 ## How to play
 
-1. Everyone pays an ante and gets **3 cards**. Five more lie face down in the middle.
+1. Everyone pays an ante and gets **3 cards**. Five more lie face down in the middle, all of different ranks.
 2. Bet, then turn over one card. Repeat until all five are face up: 6 rounds of betting.
 3. If a card in your hand has the **same rank** as the one turned over, you lose it. The game does it for you.
 4. At the end the **highest** and the **lowest** totals take half the pot each.
@@ -29,6 +29,12 @@ Watch it with music: [English](docs/video-en.mp4) · [Italiano](docs/video-it.mp
 
 Face cards count 10. An ace counts 1 for the low and 11 for the high, so one player can win both.
 Ties split their half. After an all-in you only win up to what you put in.
+
+**Two players left in a hand**, because the others folded: no more betting, the remaining cards are turned over.
+If one of the two has a single card left, and so is close to a Las Vegas, there is one last round of bets.
+
+**Two players left with chips**, because the others are out: they play the final, one last hand. The game puts all their
+chips in the pot and turns the cards over. Whoever takes the whole pot wins the tournament. If it is split, whoever had more chips wins.
 
 ## Screenshots
 
@@ -50,11 +56,12 @@ Ties split their half. After an all-in you only win up to what you put in.
 | **Classic** | The rules above |
 | **Light** | 4 cards in the middle, 2 already face up: only 3 rounds of betting |
 | **Four cards** | 4 cards each |
-| **Pass the Pips** | 5 cards each, one passed to each neighbour before betting, no repeated rank in the middle |
+| **Pass the Pips** | 5 cards each, one passed to each neighbour before betting |
 
 You can also set every rule yourself when you create a table:
 
 - any face card discards any other
+- the same rank can appear more than once in the middle
 - high and low go to different players
 - an ace counts 1 or 11, never both
 - bets limited to the pot, or to one ante at a time
@@ -62,6 +69,10 @@ You can also set every rule yourself when you create a table:
 
 The host can add computer players, easy or normal, lock the table or change its code, but cannot remove people.
 If someone goes missing or leaves, the computer plays for them.
+
+## Thanks
+
+To the first beta testers, the friends who played a whole evening and said what did not work. Version 0.12.0 comes from them.
 
 ## For developers
 

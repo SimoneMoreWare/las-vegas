@@ -115,9 +115,11 @@
       <div id="coach" role="status" hidden><p id="coachText"></p><button id="coachOff" class="flat" data-ta="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div id="reacts" hidden></div>
       <div id="raise" hidden>
-        <output id="amount" for="slider"></output>
+        <div class="row" id="sum"><button id="less" data-ta="less">−</button><output id="amount" for="slider"></output><button id="moreAmt" data-ta="moreAmt">+</button></div>
+        <p id="least"></p><button id="padBtn" class="flat"></button>
         <input type="range" id="slider" data-tp="amount">
         <div class="row" id="presets"><button data-k="min" data-t="min"></button><button data-k="half" data-t="half"></button><button data-k="pot" data-t="pot"></button><button data-k="all">All-in</button></div>
+        <div id="keys"></div>
       </div>
       <div id="mine"><div id="seat"><div class="ava"></div><div id="info"></div></div><div id="hand"></div>
         <button id="reactBtn" class="icon" data-ta="react" aria-expanded="false" aria-controls="reacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c2 2.6 6 2.6 8 0M9 9.5v.1M15 9.5v.1"/></svg></button></div>

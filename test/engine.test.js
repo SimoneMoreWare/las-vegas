@@ -218,9 +218,9 @@ test('the computer plays every preset', () => {
 
 test('odds: exact figures, estimates and the unpaired middle agree', () => {
   const c = (r, s = 0) => ({ r, s }), near = (a, b, d = .0005) => assert.ok(Math.abs(a - b) < d, `${a} is not near ${b}`);
-  const E = require('../public/engine.js'), R = E.RULES;
-  near(E.vegasOdds([c(2), c(7), c(9)], []), .0128); near(E.vegasOdds([c(2), c(2, 1), c(9)], []), .04625); near(E.vegasOdds([c(2), c(2, 1), c(2, 2)], []), 5 / 49);
-  assert.equal(E.vegasOdds([c(2), c(7), c(9)], [c(3), c(4), c(5)]), 0); assert.equal(E.vegasOdds([c(2)], [c(2, 1)]), 1);
+  const E = require('../public/engine.js'), R = { ...E.RULES, unpaired: false };
+  near(E.vegasOdds([c(2), c(7), c(9)], [], R), .0128); near(E.vegasOdds([c(2), c(2, 1), c(9)], [], R), .04625); near(E.vegasOdds([c(2), c(2, 1), c(2, 2)], [], R), 5 / 49);
+  assert.equal(E.vegasOdds([c(2), c(7), c(9)], [c(3), c(4), c(5)], R), 0); assert.equal(E.vegasOdds([c(2)], [c(2, 1)]), 1);
   near([[1, 1, 1], [2, 1], [3]].reduce((t, g) => t + E.groupOdds(g), 0), 1, 1e-9);
   near([[1, 1, 1, 1, 1], [2, 1, 1, 1], [2, 2, 1], [3, 1, 1], [3, 2], [4, 1]].reduce((t, g) => t + E.groupOdds(g), 0), 1, 1e-9);
   const x = E.odds([c(13), c(12), c(11)], [], 1, R, 4000); assert.ok(x.max > .55 && x.min < .4 && x.any >= x.max);
@@ -267,4 +267,40 @@ test('the ace keeps one value across side pots', () => {
   g.dealer = 'a'; g.phase = 'bet'; g.settle();
   assert.deepEqual(g.result.ace, { a: 1 });
   assert.deepEqual(g.players.map(p => p.chips), [700 + 150 + 200, 900 + 150, 700 + 200]);
+});
+
+test('by default no rank appears twice in the middle', () => {
+  for (let i = 0; i < 500; i++) { const g = make({}, 10); g.start(); assert.equal(new Set(g.board.map(c => c.r)).size, 5); }
+});
+const upTo = (g, type) => { while (g.running && g.phase !== type) g.phase === 'bet' ? g.act(g.turn, g.options(g.turn).toCall ? 'call' : 'check') : g.reveal(); };
+test('down to two inside a hand: no more betting, except once when someone has one card left', () => {
+  let g = table([[2, 3, 4], [13, 12, 11], [5, 6, 7]], [8, 9, 10, 1, 1]);
+  g.act(g.turn, 'fold'); g.act(g.turn, 'check'); g.act(g.turn, 'check');
+  while (g.running) { assert.equal(g.phase, 'reveal'); g.reveal(); }
+  assert.equal(g.shown, 5);
+  // p0 folds; p1 loses two cards at once, so there is one last bet, and then none.
+  g = table([[2, 3, 4], [13, 13, 5], [5, 6, 7]], [13, 9, 10, 1, 8]); let bets = 0;
+  while (g.turn !== 'p0') g.act(g.turn, 'check'); g.act('p0', 'fold'); upTo(g, 'reveal');
+  while (g.running) { if (g.phase === 'bet') { bets++; assert.equal(g.shown, 1); assert.ok(g.view('p1').lastBet); g.act(g.turn, 'check'); } else g.reveal(); }
+  assert.equal(bets, 2); assert.equal(g.shown, 5);
+});
+test('a hand dealt to two keeps its bets', () => {
+  const g = table([[2, 3, 4], [13, 12, 11]], [8, 9, 10, 1, 7]); upTo(g, 'reveal'); g.reveal(); assert.equal(g.phase, 'bet');
+});
+const finalists = (chips, hands, board) => {
+  const g = make({ rebuy: false }, 3); g.start(); g.act(g.turn, 'fold'); g.act(g.turn, 'fold');
+  g.players.forEach((p, i) => p.chips = [...chips, 0][i]); g.crown(); assert.ok(g.view('p0').finalNext);
+  g.start(); assert.equal(g.phase, 'reveal'); assert.ok(g.final);
+  g.get('p0').cards = C(...hands[0]); g.get('p1').cards = C(...hands[1]); g.board = C(...board);
+  while (g.running) g.reveal(); return g;
+};
+test('final: whoever takes the whole pot wins, even with fewer chips', () => {
+  const g = finalists([200, 2800], [[7, 7, 2], [13, 12, 11]], [7, 2, 9, 10, 8]);
+  assert.equal(g.champion.id, 'p0'); assert.deepEqual(g.players.slice(0, 2).map(p => p.chips), [3000, 0]); assert.equal(g.result.final, 'all');
+});
+test('final: with a split pot more chips wins, and equal chips play again', () => {
+  let g = finalists([200, 2800], [[2, 3, 4], [13, 12, 11]], [7, 1, 9, 10, 8]);
+  assert.equal(g.champion.id, 'p1'); assert.deepEqual(g.players.slice(0, 2).map(p => p.chips), [200, 2800]); assert.equal(g.get('p1').titles, 1);
+  g = finalists([1500, 1500], [[2, 3, 4], [13, 12, 11]], [7, 1, 9, 10, 8]);
+  assert.equal(g.champion, null); assert.equal(g.result.final, 'level'); assert.ok(g.finalNext); g.start(); assert.ok(g.final);
 });

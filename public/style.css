@@ -108,11 +108,15 @@ main{flex:1;min-height:0;overflow-y:auto;overflow-x:clip;margin:0 8px;padding:12
   background:radial-gradient(120% 80% at 50% 42%,var(--pool2),var(--pool) 62%,#0a5d63);box-shadow:inset 0 0 0 5px var(--deep),inset 0 0 0 7px #3fb9b4,inset 0 14px 30px #04343899}
 #foes,#center{flex:none}
 #foes{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,132px));justify-content:center;gap:8px 4px}
-.foe{text-align:center;font-size:13px;line-height:1.25;position:relative;transform:translateY(var(--dip,0))}
+.foe{container-type:inline-size;text-align:center;font-size:13px;line-height:1.25;position:relative;transform:translateY(var(--dip,0))}
 .foe.out{opacity:.45}
 .foe strong{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 .foe .money{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d5f3ee}
-.who{display:flex;justify-content:center;align-items:center;height:44px}
+/* Sizes of avatar and cards are variables, so the cards can overlap just enough to fit the seat, whatever its width. */
+.who{--a:42px;--af:20px;--c:27px;--h:38px;--f:17px;--m:9px;--k:2;display:flex;justify-content:center;align-items:center;height:44px}
+.who:has(.n4){--m:13px;--k:3}.who:has(.n5){--m:16px;--k:4}.who:has(.show.n4,.show.n5){--c:19px;--f:14px;--m:3px}
+.who .ava{width:var(--a);height:var(--a);font-size:var(--af)}.who .mini{width:var(--c);height:var(--h);font-size:var(--f)}
+.who .mini+.mini{margin-left:min(-1*var(--m),(100cqw - var(--a) - 7px - var(--c))/var(--k) - var(--c))}
 .ava{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-content:center;position:relative;font:400 20px/1 var(--num);color:#fff;background:var(--c);box-shadow:0 0 0 3px var(--night)}
 .ring{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg);fill:none;stroke:var(--sun);stroke-width:5;stroke-linecap:round;display:none}
 .turn .ring{display:block}.turn .ava{animation:glow 1.3s infinite alternate}@keyframes glow{to{box-shadow:0 0 0 3px var(--night),0 0 22px 4px #ffc93caa}}
@@ -122,14 +126,22 @@ main{flex:1;min-height:0;overflow-y:auto;overflow-x:clip;margin:0 8px;padding:12
 .pc{display:inline-block;background:var(--night);color:var(--cream);border-radius:5px;font:600 11px/1 Rubik,sans-serif;padding:3px 4px;margin-left:4px;vertical-align:1px}
 .minis{display:flex;margin-left:1px}
 .mini{width:27px;height:38px;border-radius:5px;flex:none;background:var(--cream);color:var(--ink);font:400 17px/1 var(--num);display:grid;justify-items:center;align-content:center;gap:1px;box-shadow:0 0 0 1px #2a123355}
-.mini svg{width:11px;height:11px}.who .mini+.mini{margin-left:-9px}.n4 .mini+.mini{margin-left:-13px}.n5 .mini+.mini{margin-left:-16px}
-.show.n4 .mini,.show.n5 .mini{width:19px;font-size:14px}.show.n4 .mini+.mini,.show.n5 .mini+.mini{margin-left:-3px}
+.mini svg{width:11px;height:11px}
 .back{background-color:var(--coral);background-image:radial-gradient(circle at 50% 50%,#ffd9cf 0 10%,transparent 11%),repeating-conic-gradient(from 0deg,#ffffff38 0 11.25deg,#0000 0 22.5deg);box-shadow:inset 0 0 0 2.5px #ffe9dc,0 0 0 1px #2a123355}
 .gone{opacity:.32}
 .red{color:var(--red)}
 #hand{isolation:isolate}#hand .gone{z-index:-1}
+/* Four opponents: two rows on a phone held upright, where a single row is too narrow for avatar and cards */
+@media(max-width:899px){.four .foe{transform:none}}
+@media(max-width:899px) and (orientation:portrait){.four{--cols:2!important;grid-template-columns:repeat(2,minmax(0,160px))!important}}
+@media(max-width:899px){.four{gap:5px 4px}.four .who{--a:34px;--af:16px;--c:21px;--h:30px;--f:14px;height:34px}.four .mini svg{width:8px;height:8px}.four .foe strong{font-size:13px;margin-top:1px}.four .pill{margin-top:0}}
+@media(max-width:899px) and (orientation:portrait){.four+#center{gap:6px}.four+#center #pot{font-size:22px;border-width:3px}.four+#center .card{width:min(calc((100% - 30px)/var(--n,5)),8.6vh)}}
+@media(max-width:899px) and (orientation:landscape),(max-width:899px) and (max-height:760px){.four .has .money{display:none}.four .foe:not(.has) .pill{display:none}}
+@media(max-width:899px){.guided .four .has .money{display:none}.guided .four .foe:not(.has) .pill{display:none}.guided #coach{font-size:14px;line-height:1.25}}
+.who:has(.show){--m:3px!important}.four .who:has(.show){--m:-1px!important}
 /* Five or more opponents */
-.many{gap:6px 2px}.many .ava{width:34px;height:34px;font-size:16px}.many .who{height:36px}.many .mini{width:21px;height:30px;font-size:14px}.many .mini svg{width:8px;height:8px}.many .foe strong{font-size:13px;margin-top:1px}.many .has .money{display:none}.many .pill{margin-top:0}.many .foe:not(.has) .pill{display:none}.many .who{height:34px}.many .show.n4 .mini,.many .show.n5 .mini{width:17px;font-size:13px}.many .show .mini+.mini{margin-left:-3px}.many .show .mini{width:20px}.many .who:has(.show.n4,.show.n5) .ava{width:16px;height:16px;font-size:10px}
+.many{gap:6px 2px}.many .who{--a:34px;--af:16px;--c:21px;--h:30px;--f:14px;height:34px}.many .who:has(.show){--c:20px;--m:3px}.many .who:has(.show.n4,.show.n5){--c:17px;--f:13px;--a:16px;--af:10px}.many .mini svg{width:8px;height:8px}.many .foe strong{font-size:13px;margin-top:1px}.many .has .money{display:none}.many .pill{margin-top:0}.many .foe:not(.has) .pill{display:none}
+@container (max-width:92px){.who:has(.show){--a:16px!important;--af:10px!important}}
 
 #center{text-align:center;display:grid;gap:9px;justify-items:center}
 #pot{border:4px dotted var(--sun);border-radius:22px;background:var(--night);padding:3px 18px 4px;font:400 27px/1.1 var(--num);color:var(--sun)}#pot small{font:600 14px/1 Rubik,sans-serif;color:var(--cream);vertical-align:3px;margin-right:3px}
@@ -174,9 +186,13 @@ main{flex:1;min-height:0;overflow-y:auto;overflow-x:clip;margin:0 8px;padding:12
 #acts{display:flex;gap:10px;min-height:58px;align-items:center}#acts button{flex:1;min-height:58px;padding:0 6px;font-size:21px}#acts>span{margin:auto;text-align:center;color:var(--soft)}
 kbd{display:none}
 #raise{position:absolute;left:8px;right:8px;bottom:calc(100% - var(--hh2,0px));background:var(--night2);border-radius:24px;padding:14px 16px 16px;display:grid;gap:10px;box-shadow:0 -6px 30px #1a0a2199,inset 0 0 0 2px #7b5688;z-index:5;animation:sheet .2s}
-#raise{grid-template-columns:auto minmax(0,1fr);gap:8px 16px!important;align-items:center}#raise .row{grid-column:1/-1}
-#raise output{font:400 27px/1 var(--num);color:var(--sun);min-width:92px;max-width:150px}
-#raise .row{gap:8px}#raise .row button{padding:0 4px;min-height:46px;font-size:16px;background:var(--night)}
+#raise{grid-template:"sum sum" "least btn" "slide slide" "pre pre"/1fr auto;gap:6px 12px;align-items:center}
+#sum{grid-area:sum}#raise #sum button{flex:none;width:58px;font-size:26px}#amount{font:400 29px/1 var(--num);color:var(--sun);text-align:center;align-self:center}#amount.low{color:#ff9aa5}
+#least{grid-area:least;font-size:14px;color:var(--soft)}#padBtn{grid-area:btn;color:var(--sun);text-decoration:underline;text-underline-offset:4px;min-height:40px;padding:0 4px}#slider{grid-area:slide}#presets{grid-area:pre}#keys{grid-area:keys}
+#raise .row{gap:8px}#raise .row button,#keys button{padding:0 4px;min-height:46px;font-size:16px;background:var(--night)}
+#raise.pad{grid-template:"sum sum" "least btn" "keys pre"/minmax(0,3fr) minmax(74px,1fr);gap:6px 8px}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}#keys[hidden]{display:none}#raise #keys button{font:400 22px/1 var(--num)}.pad #presets{display:grid;gap:7px}
+@media(max-height:620px){#raise{padding:10px 12px 12px}#raise .row button,#raise #keys button{min-height:40px}#padBtn{min-height:34px}}
+@media(max-height:480px){#raise .row button,#raise #keys button{min-height:36px}}
 input[type=range]{appearance:none;padding:0;border:0;background:none;height:44px;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--sun),var(--coral))}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:38px;height:38px;margin-top:-12px;border-radius:50%;background:var(--coral);border:5px dashed var(--cream);box-shadow:0 3px 0 var(--coral2)}
@@ -224,8 +240,8 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 @media(min-width:900px) and (min-height:560px){
   #home{flex-direction:row}#scene{height:auto;min-height:100vh;flex:1}#scene .sign{height:auto;width:min(90%,760px);bottom:10%}#scene svg{overflow:visible}#scene .land{height:46%}#panel{flex:1;align-content:center;padding:28px 40px;max-width:none;gap:16px}#panel>*{width:100%;max-width:500px;margin-inline:auto}#pitch{font-size:clamp(34px,3.1vw,50px)}#who{font-size:18px}#demo{--w:clamp(54px,8.2vh,84px)}#demoSay{font-size:18px}
   header{padding:14px 24px}main{margin:0 32px;padding:22px 60px;border-radius:min(26vh,230px)}
-  #foes{--cols:var(--all)!important;grid-template-columns:repeat(var(--cols),minmax(0,150px));gap:10px}.ava{width:54px;height:54px;font-size:25px}.who{height:58px}.mini{width:34px;height:48px;font-size:22px}.mini svg{width:14px;height:14px}.foe{font-size:15px}.foe strong{font-size:16px}.pill{font-size:14px}
-  .many .ava{width:42px;height:42px}.many .who{height:48px}.many .mini{width:26px;height:38px;font-size:17px}
+  #foes{--cols:var(--all)!important;grid-template-columns:repeat(var(--cols),minmax(0,150px));gap:10px}.who{--a:54px;--af:25px;--c:34px;--h:48px;--f:22px;height:58px}.mini svg{width:14px;height:14px}.foe{font-size:15px}.foe strong{font-size:16px}.pill{font-size:14px}
+  .many .who{--a:42px;--c:26px;--h:38px;--f:17px;height:48px}
   #center{gap:16px}#pot{font-size:36px;padding:5px 26px 7px}#msg{font-size:19px}
   #rail,#me{width:100%;max-width:860px;margin-inline:auto}#rail{font-size:20px;height:74px}#mine{gap:24px;--hh:clamp(110px,19vh,190px)}#seat{width:110px}#seat .ava{width:60px;height:60px}#info,#info strong{font-size:16px}#me{padding-bottom:26px}#acts{max-width:640px;width:100%;margin:auto}#raise{left:50%;right:auto;width:520px;margin-left:-260px}
 }
