@@ -144,7 +144,14 @@ function online(seat) {
     const stop = line = new AbortController();
     let quiet; // the server writes at least every 20 seconds
     const alive = () => { clearTimeout(quiet); quiet = setTimeout(() => stop.abort(), 50000); };
-    const got = { message: render, kicked: () => { home(); toast(t('err_kicked')); }, react: popReaction };
+    const state = s => {
+      if (s.code !== seat.code) { // the host changed it
+        if (location.hash.slice(1).toUpperCase() === seat.code) history.replaceState(null, '', location.pathname);
+        seat = { ...seat, code: s.code }; store.set('seat', seat);
+      }
+      render(s);
+    };
+    const got = { message: state, kicked: () => { home(); toast(t('err_kicked')); }, react: popReaction };
     (async () => {
       alive();
       // Not EventSource: it can only put the seat's key in the address, where logs would keep it.
@@ -204,6 +211,7 @@ function solo(name, first) {
 }
 
 /* ---- Cards and players ---- */
+const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const pic = (id, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><use href="#${id}"/></svg>`;
 const cardFace = c => `<b>${RANK[c.r]}</b>${pic('s' + c.s, 'pip')}${pic((c.r > 10 ? 'r' + c.r : 's' + c.s), c.r > 10 || c.r === 1 ? 'art big' : 'art')}`;
 const cardName = c => RANK[c.r] + SUIT[c.s];
@@ -343,7 +351,7 @@ function render(s) {
   $('home').hidden = true; $('game').hidden = false;
   soundsFor(s);
   $('share').hidden = !!s.solo; $('logo').hidden = !s.solo; $('reactBtn').style.visibility = s.solo ? 'hidden' : '';
-  if (s.code) setHTML($('share'), t('invite', `<b>${esc(s.code)}</b>`));
+  if (s.code) setHTML($('share'), s.locked ? LOCK + t('lockedNow') : t('invite', `<b>${esc(s.code)}</b>`));
   const me = s.players.find(p => p.id === s.me), end = s.phase === 'end', wins = end ? s.result.wins : [], lobby = s.phase === 'lobby';
   const won = id => wins.some(w => w.id === id), paid = id => wins.find(w => w.id === id)?.amount;
   const i = s.players.indexOf(me), foes = [...s.players.slice(i + 1), ...s.players.slice(0, i)];
@@ -385,7 +393,7 @@ function render(s) {
   const nameOf = id => esc(s.players.find(p => p.id === id)?.name);
   let msg = '';
   if (s.paused) msg = `<p class="big">${t('onBreak')}</p>`;
-  else if (lobby) msg = `<p>${TEXT[lang].sum(s.rules)}</p>` + (able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}${iHost ? ' ' + t('orBots') : ''}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`);
+  else if (lobby) msg = `<p>${TEXT[lang].sum(s.rules)}</p>` + (s.locked && able < 2 ? `<p>${t('lockedNow')}</p>` : able < 2 ? `<p>${t('sendCode', `<em>${esc(s.code)}</em>`)}${iHost ? ' ' + t('orBots') : ''}</p>` : `<p>${t('seated', able)} ${iHost ? t('dealWhenReady') : t('waitDeal', esc(host.name))}</p>`);
   else if (s.phase === 'pass') {
     const to = s.passing, two = to && to.next === to.prev, line = (id, k) => `<p>${t('passTo', nameOf(id))} <em>${picks[k] == null ? t('tapCard') : cardName(me.cards[picks[k]])}</em></p>`;
     msg = !to ? `<p>${t('passWait')}</p>` : two ? `<p>${t('passBoth', nameOf(to.next))}</p>` : `<p>${t('passing')}</p>` + line(to.next, 0) + line(to.prev, 1);
@@ -581,6 +589,8 @@ function drawHost(iHost) {
   $('hostBtn').hidden = !on;
   if (!on) { if ($('hostBox').open) $('hostBox').close(); return; }
   $('pauseBtn').textContent = t(s.paused ? 'resume' : 'pause');
+  $('lockBtn').textContent = t(s.locked ? 'unlock' : 'lock');
+  setHTML($('doorNote'), t(s.locked ? 'lockedIs' : 'openIs', `<b>${esc(s.code)}</b>`));
   $('anteNote').textContent = s.nextAnte ? t('anteNext', num(s.nextAnte)) : t('anteIs', num(s.ante));
   setHTML($('kicks'), s.players.filter(p => p.id !== s.me).map(p => `<div><span>${esc(p.name)}${p.bot ? PC : ''}${p.connected ? '' : ` (${t('offlineP').toLowerCase()})`}</span><button data-id="${esc(p.id)}" class="${p.id === sureId ? 'coral' : ''}">${t(p.id === sureId ? 'sure' : 'remove')}</button></div>`).join('') || t('alone'));
 }
@@ -593,6 +603,8 @@ $('hostBtn').onclick = () => {
 };
 $('hostOk').onclick = () => $('hostBox').close();
 $('pauseBtn').onclick = () => { link.send('pause', { on: !v.paused }); $('hostBox').close(); };
+$('lockBtn').onclick = () => link.send('lock', { on: !v.locked });
+$('recode').onclick = () => link.send('recode');
 $('botAdd').onclick = () => link.send('bot', { level });
 $('anteOk').onclick = () => link.send('ante', { ante: +$('newAnte').value });
 $('kicks').onclick = e => {
@@ -693,6 +705,7 @@ $('exit').onclick = () => { $('menu').close(); v?.solo ? home() : $('quit').show
 $('quitNo').onclick = () => $('quit').close();
 $('quitYes').onclick = () => home(true);
 $('share').onclick = async () => {
+  if (v.locked) return v.host === v.me ? $('hostBtn').onclick() : toast(t('lockedAsk', v.players.find(p => p.id === v.host)?.name || ''));
   const url = location.origin + location.pathname + '#' + v.code;
   try {
     if (navigator.share) await navigator.share({ title: 'Las Vegas', text: t('inviteText', v.code), url });

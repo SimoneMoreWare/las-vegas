@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+
+- The host can lock the table, so nobody new joins
+- The host can change the code: the old one stops working and everyone seated stays, even a phone that was offline
+
 ## 0.9.1
 
 - Runs on Node 26, tested on 24 and 26; older versions no longer get security fixes

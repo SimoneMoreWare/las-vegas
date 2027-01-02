@@ -129,14 +129,15 @@ counted exactly, going through every combination of ranks still to come and reme
 - **Input**: requests over 2,000 characters are refused, rules and bets are checked again on the server, and names are
   escaped before they are shown, so a name cannot inject code into other people's page (XSS).
 - **Files**: the server only serves a fixed list, so asking for `../` leads nowhere.
+- **Uninvited players**: the host can remove a player, lock the table, or change its code. Seats are recognised by their
+  own key, so a phone that was offline during the change still comes back.
 - **Browser rules**: a Content-Security-Policy lets the page load only our own files, so even an injected script would not
   run. Other sites cannot show the game in a frame or create tables through a visitor's browser.
 - **Flooding**: per address, 300 requests in 10 seconds and 60 open streams; per seat, 4 streams. A phone that stops
   reading is cut off. A table nobody opens is deleted after 2 minutes, or sooner if the server is full.
 - **Visitor address**: it comes from a header set by Cloudflare, which refuses requests that bring their own.
 - **Privacy**: no outside fonts, scripts or statistics.
-- **Not prevented**: two friends telling each other their cards, or one person taking two seats. A removed player who
-  knows the code can come back. A large attack from many addresses is left to the host.
+- **Not prevented**: two friends telling each other their cards, or one person taking two seats. A large attack from many addresses is left to the host.
 
 ## Tests
 

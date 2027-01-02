@@ -15,7 +15,7 @@ const WINDOW_MS = 10 * 60000, LIMITS = { create: 20, join: 100, wrong: 20, reque
 const IP_HEADER = (process.env.CLIENT_IP_HEADER || '').toLowerCase();
 const REACTIONS = ['clap', 'laugh', 'shock', 'angry', 'luck', 'money'], REACT_MS = 700;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const rooms = new Map();
+const rooms = new Map(), seats = new Map(); // code -> table, seat key -> table
 const fail = (status, m) => { throw Object.assign(new Error(m), { user: true, status }); };
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'], '/engine.js': ['engine.js', 'text/javascript; charset=utf-8'],
@@ -58,18 +58,18 @@ const push = (r, m) => { if (r.writableLength > MAX_WAITING) r.destroy(); else r
 class Room {
   constructor(code, ante, stack, rules) {
     this.code = code; this.game = new Game({ ante, stack, rules, randInt: n => crypto.randomInt(n) });
-    this.tokens = new Map(); this.streams = new Map(); this.host = null; this.seenSeq = -1; this.paused = false; this.emptySince = Date.now();
+    this.tokens = new Map(); this.streams = new Map(); this.host = null; this.seenSeq = -1; this.paused = this.locked = false; this.emptySince = Date.now();
   }
   join(name) {
     const id = crypto.randomUUID(), token = crypto.randomBytes(24).toString('hex');
     this.game.add(id, name);
-    this.tokens.set(token, id); this.streams.set(id, new Set());
+    this.tokens.set(token, id); seats.set(token, this); this.streams.set(id, new Set());
     this.sync();
     return { code: this.code, token };
   }
   leave(id, kicked) {
     this.game.leave(id);
-    for (const [token, x] of this.tokens) if (x === id) this.tokens.delete(token);
+    for (const [token, x] of this.tokens) if (x === id) { this.tokens.delete(token); seats.delete(token); }
     for (const r of this.streams.get(id) || []) r.end(kicked ? 'event: kicked\ndata: 1\n\n' : undefined);
     this.streams.delete(id);
   }
@@ -96,7 +96,7 @@ class Room {
   step(fn) { try { fn(); this.sync(); } catch (e) { console.error(e); } }
   message(id) {
     const g = this.game, left = this.timed && !this.paused ? Math.max(0, this.deadline - Date.now()) : null;
-    return 'data: ' + JSON.stringify({ ...g.view(id), code: this.code, host: this.host, paused: this.paused, left, turnMs: TURN_MS }) + '\n\n';
+    return 'data: ' + JSON.stringify({ ...g.view(id), code: this.code, host: this.host, paused: this.paused, locked: this.locked, left, turnMs: TURN_MS }) + '\n\n';
   }
   connect(id, res) {
     const set = this.streams.get(id);
@@ -127,8 +127,8 @@ const cleanName = n => {
 };
 const findRoom = code => rooms.get(text(code).toUpperCase()) || fail(404, 'no_table');
 function auth(b) {
-  // Same answer whether or not the table exists, so this cannot be used to look for codes.
-  const room = rooms.get(text(b.code).toUpperCase()), id = room?.tokens.get(b.token);
+  // Found by the seat's key alone: the code may have changed while this phone was away.
+  const room = seats.get(b.token), id = room?.tokens.get(b.token);
   return id ? { room, id } : fail(404, 'not_seated');
 }
 function authHost(b) {
@@ -136,7 +136,12 @@ function authHost(b) {
   return a.room.host === a.id ? a : fail(403, 'host_only');
 }
 
-function close(room) { clearTimeout(room.timer); rooms.delete(room.code); }
+function close(room) { clearTimeout(room.timer); rooms.delete(room.code); for (const token of room.tokens.keys()) seats.delete(token); }
+function freeCode() {
+  let code;
+  do code = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
+  return code;
+}
 
 const api = {
   create(b, ip) {
@@ -146,9 +151,7 @@ const api = {
     const rules = checkRules(b.rules);
     // When full, tables that nobody ever opened make room for real ones.
     if (rooms.size >= MAX_ROOMS) { const idle = [...rooms.values()].find(r => !r.opened); if (!idle) fail(503, 'too_many_tables'); close(idle); }
-    let code;
-    do code = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
-    const room = new Room(code, ante, stack, rules);
+    const code = freeCode(), room = new Room(code, ante, stack, rules);
     rooms.set(code, room); hit('create', ip);
     return room.join(name);
   },
@@ -156,8 +159,10 @@ const api = {
     if (full('wrong', ip) || full('join', ip)) fail(429, 'slow_down');
     const name = cleanName(b.name);
     if (!rooms.has(text(b.code).toUpperCase())) hit('wrong', ip);
-    const seat = findRoom(b.code).join(name);
+    const room = findRoom(b.code);
     hit('join', ip);
+    if (room.locked) fail(403, 'locked');
+    const seat = room.join(name);
     return seat;
   },
   react(b) {
@@ -183,6 +188,9 @@ const api = {
   },
   bot(b) { const { room } = authHost(b); room.game.addBot(crypto.randomUUID(), b.level); room.sync(); return {}; },
   pause(b) { const { room } = authHost(b); room.paused = b.on === true; room.sync(); return {}; },
+  lock(b) { const { room } = authHost(b); room.locked = b.on === true; room.sync(); return {}; },
+  // Everyone seated stays; the old code and its links stop working.
+  recode(b) { const { room } = authHost(b), code = freeCode(); rooms.delete(room.code); room.code = code; rooms.set(code, room); room.sync(); return {}; },
   ante(b) { const { room } = authHost(b); room.game.setAnte(b.ante); room.sync(); return {}; },
   kick(b) {
     const { room, id } = authHost(b);

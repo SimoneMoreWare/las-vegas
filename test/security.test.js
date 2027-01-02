@@ -46,7 +46,7 @@ test('hostile input gets a clean refusal and never breaks the server', async () 
   const values = [null, true, -1, 1e99, '__proto__', 'constructor', [], {}, ['a'], { toString: 1 }, { length: 1e9 }, '<img src=x onerror=1>', 0.1, '1e3'];
   const keys = ['name', 'ante', 'stack', 'rules', 'code', 'token', 'kind', 'type', 'to', 'pick', 'seq', 'on', 'id', 'level'];
   const seat = await post('create', table, '1.0.0.1'), full = { ...table, ...seat, seq: 1 }; delete full.status;
-  for (const name of ['create', 'join', 'stream', 'react', 'check', 'act', 'restart', 'start', 'bot', 'pause', 'ante', 'kick', 'stats', 'rebuy'])
+  for (const name of ['create', 'join', 'stream', 'react', 'check', 'act', 'restart', 'start', 'bot', 'pause', 'lock', 'recode', 'ante', 'kick', 'stats', 'rebuy'])
     await Promise.all(keys.flatMap((k, i) => values.map(async (v, j) => {
       const r = await call(name, { ...full, [k]: v }, `2.${name.length}.${i}.${j}`); assert.notEqual(r.status, 500, `${name} ${k} ${JSON.stringify(v)}`); await r.body.cancel();
     })));
@@ -83,4 +83,20 @@ test('empty tables cannot fill the server, and open ones are not pushed out', as
   const r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }); r.body.pipeTo(new WritableStream()).catch(() => {});
   for (let i = 0; i < 80; i++) assert.equal((await post('create', table, `7.0.${i}.1`)).status, 200);
   assert.equal((await post('check', seat)).status, 200); stop.abort();
+});
+test('a removed player cannot come back to a locked table or with the old code', async () => {
+  const host = await post('create', table, '8.0.0.1'), bob = await post('join', { name: 'Bob', code: host.code }, '8.0.0.2'), eve = await post('join', { name: 'Eve', code: host.code }, '8.0.0.3');
+  const last = async seat => { const from = (await call('stream', seat, '8.0.0.9')).body.getReader(), { value } = await from.read(); await from.cancel(); return JSON.parse(Buffer.from(value).toString().split('\n')[0].slice(6)); };
+  const hostKeeps = await call('stream', host, '8.0.0.1'); hostKeeps.body.pipeTo(new WritableStream()).catch(() => {});
+  for (const n of ['lock', 'recode']) assert.equal((await post(n, { ...bob, on: true })).status, 403);
+  await post('kick', { ...host, id: (await last(host)).players.find(p => p.name === 'Eve').id });
+  assert.equal((await post('check', eve)).status, 404);
+  await post('lock', { ...host, on: true });
+  assert.deepEqual(await post('join', { name: 'Eve', code: host.code }, '8.0.0.3'), { status: 403, error: 'locked' });
+  assert.equal((await post('check', bob)).status, 200);
+  await post('recode', host); await post('lock', { ...host, on: false });
+  assert.equal((await post('join', { name: 'Eve', code: host.code }, '8.0.0.3')).error, 'no_table');
+  const s = await last(bob); // Bob still holds the old code
+  assert.notEqual(s.code, host.code); assert.equal(s.locked, false); assert.deepEqual(s.players.map(p => p.name), ['Ann', 'Bob']);
+  assert.equal((await post('join', { name: 'Dan', code: s.code }, '8.0.0.4')).status, 200);
 });
