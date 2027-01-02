@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+- Runs on Node 26, tested on 24 and 26; older versions no longer get security fixes
+- The tests fail if anything deprecated is used
+- Screen readers say the name of each window
+
 ## 0.9.0
 
 - Fonts now come from our own server, so Google no longer sees who visits. A short privacy note is on the home screen

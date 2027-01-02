@@ -603,7 +603,7 @@ $('kicks').onclick = e => {
 /* ---- The guide: a few words during the very first hand, then never again ---- */
 let guided = false;
 function coach(s, me) {
-  let say = '';
+  let say;
   const T = TEXT[lang].coach, wins = s.result?.wins || [], up = s.board.filter(Boolean), c = up.at(-1), kept = me.cards.filter(x => !x.gone);
   if (!guided || s.hand !== 1) say = '';
   else if (s.phase === 'end') {

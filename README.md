@@ -64,7 +64,7 @@ The host can add computer players, easy or normal, at any time.
 
 ## For developers
 
-One Node process, no dependencies. Needs Node 18 or later:
+One Node process, no dependencies. Needs Node 24 or later:
 
     node server.js    # prints the address to open from phones on the same Wi-Fi
     npm test

@@ -124,7 +124,7 @@ main{flex:1;min-height:0;overflow-y:auto;overflow-x:clip;margin:0 8px;padding:12
 .mini{width:27px;height:38px;border-radius:5px;flex:none;background:var(--cream);color:var(--ink);font:400 17px/1 var(--num);display:grid;justify-items:center;align-content:center;gap:1px;box-shadow:0 0 0 1px #2a123355}
 .mini svg{width:11px;height:11px}.who .mini+.mini{margin-left:-9px}.n4 .mini+.mini{margin-left:-13px}.n5 .mini+.mini{margin-left:-16px}
 .show.n4 .mini,.show.n5 .mini{width:19px;font-size:14px}.show.n4 .mini+.mini,.show.n5 .mini+.mini{margin-left:-3px}
-.back{background:var(--coral) radial-gradient(circle at 50% 50%,#ffd9cf 0 9%,transparent 10%),repeating-conic-gradient(from 0deg,#ffffff38 0 11.25deg,transparent 0 22.5deg);background-color:var(--coral);background-image:radial-gradient(circle at 50% 50%,#ffd9cf 0 10%,transparent 11%),repeating-conic-gradient(from 0deg,#ffffff38 0 11.25deg,#0000 0 22.5deg);box-shadow:inset 0 0 0 2.5px #ffe9dc,0 0 0 1px #2a123355}
+.back{background-color:var(--coral);background-image:radial-gradient(circle at 50% 50%,#ffd9cf 0 10%,transparent 11%),repeating-conic-gradient(from 0deg,#ffffff38 0 11.25deg,#0000 0 22.5deg);box-shadow:inset 0 0 0 2.5px #ffe9dc,0 0 0 1px #2a123355}
 .gone{opacity:.32}
 .red{color:var(--red)}
 #hand{isolation:isolate}#hand .gone{z-index:-1}

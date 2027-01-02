@@ -80,7 +80,7 @@ test('too many requests from one address are stopped, others go on', async () =>
 });
 test('empty tables cannot fill the server, and open ones are not pushed out', async () => {
   const seat = await post('create', table, '6.0.0.1'), stop = new AbortController();
-  const r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }); (async () => { for await (const _ of r.body); })().catch(() => {});
+  const r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }); r.body.pipeTo(new WritableStream()).catch(() => {});
   for (let i = 0; i < 80; i++) assert.equal((await post('create', table, `7.0.${i}.1`)).status, 200);
   assert.equal((await post('check', seat)).status, 200); stop.abort();
 });
