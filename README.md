@@ -8,6 +8,10 @@ Multiplayer card game for phones, 2 to 10 players, in English and Italian. Prete
 
 ![Home, table and Las Vegas on a phone](docs/phone.png)
 
+[<img src="docs/video.jpg" width="240" alt="Watch the launch video">](docs/video-en.mp4)
+
+Launch video, 24 seconds: [English](docs/video-en.mp4), [Italian](docs/video-it.mp4)
+
 ## Run
 
 Needs Node 18 or later, nothing to install:
@@ -45,7 +49,7 @@ Chosen when creating a table, or when practising. Every option can also be set o
 - Four cards: 4 cards each
 - Pass the Pips: 5 cards each, one passed to each neighbour before betting, no repeated rank in the middle
 
-Other options: any face card discards any other, high and low to different players, bet limits (pot, or one
+Other options: any face card discards any other, high and low to different players, an ace that counts 1 or 11 but never both, bet limits (pot, or one
 ante at a time), and what happens without chips: out (last one left wins, with an optional rising ante) or rebuy.
 
 The host can add computer players (easy or normal) at any time from the table controls.

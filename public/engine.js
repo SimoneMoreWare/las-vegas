@@ -10,8 +10,9 @@
   // hand: cards each; board: cards in the middle; open: how many of those start face up
   // faces: any face card discards any other; pass: one card to each neighbour before betting
   // unpaired: no repeated rank in the middle; twoWinners: high and low go to different players
+  // oneAce: an ace counts 1 or 11, never both, so it cannot win high and low together
   // limit: none, pot or fixed; rebuy: false means out when the chips run out; grow: the ante doubles every N hands
-  const RULES = { hand: 3, board: 5, open: 0, faces: false, pass: false, unpaired: false, twoWinners: false, limit: 'none', rebuy: true, grow: 0 };
+  const RULES = { hand: 3, board: 5, open: 0, faces: false, pass: false, unpaired: false, twoWinners: false, oneAce: false, limit: 'none', rebuy: true, grow: 0 };
   const PRESETS = {
     classic: {},
     light: { board: 4, open: 2 },
@@ -23,7 +24,7 @@
     for (const k in RULES) if (x && Object.hasOwn(x, k)) r[k] = x[k];
     const int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
     const ok = int(r.hand, 3, 5) && int(r.board, 3, 6) && int(r.open, 0, 3) && r.open < r.board && int(r.grow, 0, 50)
-      && ['none', 'pot', 'fixed'].includes(r.limit) && ['faces', 'pass', 'unpaired', 'twoWinners', 'rebuy'].every(k => typeof r[k] === 'boolean');
+      && ['none', 'pot', 'fixed'].includes(r.limit) && ['faces', 'pass', 'unpaired', 'twoWinners', 'oneAce', 'rebuy'].every(k => typeof r[k] === 'boolean');
     return ok ? r : err('bad_rules');
   }
   const LEVELS = ['easy', 'normal'];
@@ -43,16 +44,35 @@
 
   // Hands (remaining cards only) -> who wins what. Indexes refer to `hands`.
   function winners(hands, rules = RULES) {
-    const idx = hands.map((_, i) => i);
+    const all = hands.map((_, i) => i);
+    return rules.oneAce ? oneAce([{ amount: 2, in: all }], hands, rules)[0] : compare(hands, all, rules);
+  }
+  // `ace` holds the players whose ace already has a value, 1 or 11. The others still use both.
+  function compare(hands, idx, rules, ace = {}) {
     const vegas = idx.filter(i => !hands[i].length);
     if (vegas.length) return { vegas };
-    const H = Math.max(...hands.map(high)), L = Math.min(...hands.map(low));
-    const max = idx.filter(i => high(hands[i]) === H);
-    if (rules.twoWinners && max.length < hands.length) {
-      const rest = idx.filter(i => !max.includes(i)), M = Math.min(...rest.map(i => low(hands[i])));
-      return { max, min: rest.filter(i => low(hands[i]) === M) };
+    const lo = i => (ace[i] === 11 ? high : low)(hands[i]), hi = i => (ace[i] === 1 ? low : high)(hands[i]);
+    const H = Math.max(...idx.map(hi)), max = idx.filter(i => hi(i) === H);
+    const rest = rules.twoWinners && max.length < idx.length ? idx.filter(i => !max.includes(i)) : idx;
+    const L = Math.min(...rest.map(lo));
+    return { max, min: rest.filter(i => lo(i) === L) };
+  }
+  // Whoever would win both ways with an ace keeps the value that pays more, across all the pots they are in.
+  // Players with equal scores share both halves anyway, as if each took one: nothing to choose.
+  function oneAce(pots, hands, rules) {
+    const ace = {}, play = use => pots.map(p => compare(hands, p.in, rules, use));
+    const pay = (i, res) => res.reduce((t, w, k) => t + (w.vegas ? (w.vegas.includes(i) ? pots[k].amount / w.vegas.length : 0)
+      : ['max', 'min'].reduce((x, m) => x + (w[m].includes(i) ? pots[k].amount / 2 / w[m].length : 0), 0)), 0);
+    const twin = (i, j) => i !== j && !ace[j] && low(hands[i]) === low(hands[j]) && high(hands[i]) === high(hands[j]);
+    const both = (i, res) => {
+      const won = res.filter(w => !w.vegas && !(w.max.includes(i) && w.min.includes(i) && w.max.some(j => twin(i, j))));
+      return won.some(w => w.max.includes(i)) && won.some(w => w.min.includes(i));
+    };
+    for (;;) {
+      const res = play(ace), i = hands.findIndex((h, i) => !ace[i] && h.some(c => c.r === 1) && both(i, res));
+      if (i < 0) return res;
+      ace[i] = pay(i, play({ ...ace, [i]: 11 })) >= pay(i, play({ ...ace, [i]: 1 })) ? 11 : 1;
     }
-    return { max, min: idx.filter(i => low(hands[i]) === L) };
   }
   const split = (amount, n) => Array.from({ length: n }, (_, i) => Math.floor(amount / n) + (i < amount % n ? 1 : 0));
 
@@ -284,25 +304,32 @@
       // The uncalled part of a bet goes back.
       const top = [...this.players].sort((a, b) => b.total - a.total);
       if (top.length > 1 && !top[0].folded) { const x = top[0].total - top[1].total; top[0].total -= x; top[0].chips += x; }
-      const pot = this.pot;
+      const pot = this.pot, ace = {};
       if (live.length === 1) give([live[0].id], pot, 'solo');
       else {
         // One pot per all-in level.
         const levels = [...new Set(live.map(p => p.total))].sort((a, b) => a - b);
+        const left = live.map(p => p.cards.filter(c => !c.gone));
         let prev = 0;
-        levels.forEach((lv, k) => {
+        const pots = levels.map((lv, k) => {
           const cap = k === levels.length - 1 ? Infinity : lv;
           const amount = this.players.reduce((t, p) => t + Math.max(0, Math.min(p.total, cap) - prev), 0);
           prev = lv;
-          const el = this.after(this.dealer).filter(p => live.includes(p) && p.total >= lv);
-          if (el.length === 1) return give([el[0].id], amount);
-          const w = winners(el.map(p => p.cards.filter(c => !c.gone)), this.rules), ids = a => a.map(i => el[i].id);
+          return { amount, in: this.after(this.dealer).filter(p => live.includes(p) && p.total >= lv).map(p => live.indexOf(p)) };
+        });
+        const ids = a => a.map(i => live[i].id), shared = pots.filter(p => p.in.length > 1);
+        const res = this.rules.oneAce ? oneAce(shared, left, this.rules) : shared.map(p => compare(left, p.in, this.rules));
+        pots.forEach(({ amount, in: el }) => {
+          if (el.length === 1) return give(ids(el), amount);
+          const w = res.shift();
           if (w.vegas) give(ids(w.vegas), amount, 'vegas');
           else { give(ids(w.max), Math.ceil(amount / 2), 'max'); give(ids(w.min), Math.floor(amount / 2), 'min'); }
         });
       }
       for (const id in won) this.get(id).chips += won[id];
-      this.result = { pot, showdown: live.length > 1,
+      // The value each winning ace was used for, to show it.
+      if (this.rules.oneAce) for (const p of live) if (p.cards.some(c => c.r === 1 && !c.gone)) { const t = tags[p.id]; if (t?.has('max') !== t?.has('min')) ace[p.id] = t.has('max') ? 11 : 1; }
+      this.result = { pot, ace, showdown: live.length > 1,
         wins: Object.keys(won).filter(id => won[id]).map(id => ({ id, name: this.get(id).name, amount: won[id], tags: [...(tags[id] || [])] })) };
       for (const p of live) if (p.cards.every(c => c.gone)) p.vegas++;
       this.history = [...this.history, {

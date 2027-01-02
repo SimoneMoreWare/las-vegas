@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- New table option: an ace counts 1 or 11, never both. Off by default
+- Launch video in the README
+
 ## 0.6.4
 
 - Clearer words in the curiosities: what each percentage means

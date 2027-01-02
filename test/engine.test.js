@@ -191,7 +191,7 @@ test('invalid rules are rejected', () => {
 test('random rules: hands always end, chips and cards add up', () => {
   for (let t = 0; t < 400; t++) {
     const board = 3 + ri(4), b = () => ri(2) === 0;
-    const rules = checkRules({ hand: 3 + ri(3), board, open: ri(Math.min(4, board)), faces: b(), pass: b(), unpaired: b(), twoWinners: b(), rebuy: b(), limit: ['none', 'pot', 'fixed'][ri(3)], grow: ri(3) });
+    const rules = checkRules({ hand: 3 + ri(3), board, open: ri(Math.min(4, board)), faces: b(), pass: b(), unpaired: b(), twoWinners: b(), oneAce: b(), rebuy: b(), limit: ['none', 'pot', 'fixed'][ri(3)], grow: ri(3) });
     const g = make(rules, 2 + ri(seats(rules) - 1), 200);
     for (let h = 0; h < 6 && g.ready().length > 1 && !g.champion; h++) {
       const sum = g.players.filter(p => !p.left).reduce((s, p) => s + p.chips, 0); let k = 0;
@@ -243,4 +243,28 @@ test('the scripts of the page parse, and both languages have the same texts', ()
   for (const f of ['engine.js', 'text.js', 'app.js']) new vm.Script(read(f), { filename: f });
   const T = vm.runInNewContext(read('text.js') + ';TEXT');
   assert.equal(Object.keys(T.en).sort().join(), Object.keys(T.it).sort().join());
+});
+
+test('with the one ace rule an ace wins the high or the low, never both', () => {
+  const one = { oneAce: true };
+  const h = [C(1, 9), C(13, 5), C(8, 4)];
+  assert.deepEqual(winners(h), { max: [0], min: [0] });
+  assert.deepEqual(winners(h, one), { max: [0], min: [2] });
+  // Sharing the high is worth less than the whole low.
+  assert.deepEqual(winners([C(1, 9), C(13, 10), C(9, 6)], one), { max: [1], min: [0] });
+  // Equal scores split everything, as before; without an ace nothing changes.
+  assert.deepEqual(winners([C(1, 5), C(1, 5), C(7, 3)], one), { max: [0, 1], min: [0, 1] });
+  assert.deepEqual(winners([C(5), C(5)], one), { max: [0, 1], min: [0, 1] });
+  assert.deepEqual(winners([[], C(1)], one), { vegas: [0] });
+});
+
+test('the ace keeps one value across side pots', () => {
+  const g = new Game({ stack: 1000, rules: { oneAce: true } });
+  for (const id of ['a', 'b', 'c']) g.add(id, id);
+  const set = (id, total, cards) => Object.assign(g.get(id), { inHand: true, total, chips: 1000 - total, cards: cards.map(r => ({ r, s: 0, gone: false })) });
+  // Main pot 300: b has the high, the ace has the low. Side pot 400 between a and c: the ace could win it all.
+  set('a', 300, [1, 2]); set('b', 100, [13, 9]); set('c', 300, [7, 5]);
+  g.dealer = 'a'; g.phase = 'bet'; g.settle();
+  assert.deepEqual(g.result.ace, { a: 1 });
+  assert.deepEqual(g.players.map(p => p.chips), [700 + 150 + 200, 900 + 150, 700 + 200]);
 });

@@ -27,7 +27,7 @@ const tErr = e => TEXT[lang]['err_' + e.message] || t('err_generic');
 
 /* ---- Table options: remembered for next time ---- */
 const SHAPE = ['hand', 'board', 'open', 'faces', 'pass', 'unpaired', 'twoWinners'];
-const CHOICES = { rebuy: [false, true], hand: [3, 4, 5], board: [3, 4, 5, 6], open: [0, 1, 2, 3], limit: ['none', 'pot', 'fixed'], faces: [false, true], twoWinners: [false, true], pass: [false, true], unpaired: [false, true], grow: [0, 5, 10, 20] };
+const CHOICES = { rebuy: [false, true], hand: [3, 4, 5], board: [3, 4, 5, 6], open: [0, 1, 2, 3], limit: ['none', 'pot', 'fixed'], faces: [false, true], twoWinners: [false, true], oneAce: [false, true], pass: [false, true], unpaired: [false, true], grow: [0, 5, 10, 20] };
 let setup;
 try { setup = checkRules(store.get('rules') || { rebuy: false }); } catch { setup = checkRules({ rebuy: false }); }
 const shapeOf = name => ({ ...RULES, ...PRESETS[name] });
@@ -286,6 +286,8 @@ function motion(s, fresh) {
 }
 
 /* ---- The low to high scale ---- */
+// Low and high total. Once an ace has won as 1 or as 11, only that one is left.
+const totals = (s, p, kept) => { const ace = s.result?.ace?.[p.id]; return ace === 1 ? [low(kept), low(kept)] : ace ? [high(kept), high(kept)] : [low(kept), high(kept)]; };
 function drawRail(s, me, wins) {
   const top = 11 * s.rules.hand, at = x => 4 + 92 * x / top, end = s.phase === 'end' && s.result.showdown;
   const shown = end ? s.players.filter(p => p.inHand && !p.folded) : me.inHand && !me.folded ? [me] : [];
@@ -294,7 +296,7 @@ function drawRail(s, me, wins) {
   for (const p of shown) {
     const kept = p.cards.filter(c => c && !c.gone);
     if (!kept.length) continue;
-    const lo = low(kept), hi = high(kept), tags = wins.find(w => w.id === p.id)?.tags || [], L = tags.includes('min'), H = tags.includes('max'), mine = p === me;
+    const [lo, hi] = totals(s, p, kept), tags = wins.find(w => w.id === p.id)?.tags || [], L = tags.includes('min'), H = tags.includes('max'), mine = p === me;
     if (mine) say = t('railSay', lo) + (hi !== lo ? t('railHigh', hi) : '');
     if (!mine && !L && !H) { h += [...new Set([lo, hi])].map(x => `<i class="dot" style="left:${at(x)}%;--c:${colorOf(p.name)}"></i>`).join(''); continue; }
     // Winners who tie share one label.
@@ -338,7 +340,7 @@ function render(s) {
   $('foes').style.setProperty('--cols', n <= 3 ? Math.max(1, n) : n === 4 ? 4 : Math.ceil(n / 2)); $('foes').style.setProperty('--all', Math.max(1, n));
   setHTML($('foes'), foes.map((p, k) => {
     const open = end && s.result.showdown && p.inHand && !p.folded, kept = p.cards.filter(c => c && !c.gone), out = !s.rules.rebuy && !p.chips && (end || !p.inHand);
-    const state = !p.connected ? t('offlineP') : won(p.id) ? '+' + num(paid(p.id)) : out ? t('out') : open ? (kept.length ? low(kept) + (high(kept) > low(kept) ? ' / ' + high(kept) : '') : 'Las Vegas!')
+    const state = !p.connected ? t('offlineP') : won(p.id) ? '+' + num(paid(p.id)) : out ? t('out') : open ? (kept.length ? [...new Set(totals(s, p, kept))].join(' / ') : 'Las Vegas!')
       : p.chose ? t('chose') : p.last ? t('did_' + p.last) + (p.bet ? ' ' + num(p.bet) : '') : !p.inHand && !lobby ? t('waiting') : p.id === s.dealer && !lobby ? t('dealer') : '';
     const mid = n > 1 ? Math.abs(k - (n - 1) / 2) / ((n - 1) / 2) : 0;
     return `<div data-pid="${esc(p.id)}" style="--dip:${n > 2 && n < 5 ? Math.round(mid * mid * 10) : 0}px" class="foe${p.folded || !p.connected || (!p.inHand && !lobby) ? ' out' : ''}${p.id === s.turn ? ' turn' : ''}${won(p.id) ? ' won' : ''}${state ? ' has' : ''}">
@@ -522,7 +524,7 @@ function tipsFor(q) {
   return [first, ...['ace', 'pair', 'high', 'low', ...(q.rules.hand === 3 ? ['middle'] : [])].filter(x => x !== first)];
 }
 function drawTip(q) {
-  const k = tipsFor(q), key = 'tip_' + k[q.tip % k.length], x = TEXT[lang][key];
+  const k = tipsFor(q), tip = k[q.tip % k.length], key = 'tip_' + tip + (tip === 'ace' && q.rules.oneAce ? 1 : ''), x = TEXT[lang][key];
   $('tipText').textContent = typeof x === 'function' ? x(pct(q.lose)) : x;
 }
 async function showCurio() {
