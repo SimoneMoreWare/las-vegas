@@ -1,6 +1,10 @@
 name: Release
 on:
+  push: # a new version always changes the changelog
+    branches: [main]
+    paths: [CHANGELOG.md, .github/workflows/release.yml]
   workflow_dispatch:
+concurrency: release
 permissions:
   contents: write
 jobs:

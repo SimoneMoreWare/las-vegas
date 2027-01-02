@@ -77,8 +77,8 @@ turned off in the menu. On computers: F fold, C check or call, R bet or raise, E
 
 1. Work on a `release-X.Y.Z` branch: set the version in `package.json` and describe it in `CHANGELOG.md`.
 2. Merge into `main`. GitHub runs the tests and Render publishes only if they pass. The server restarts, so open tables close.
-3. On GitHub choose Actions > Release > Run workflow: it adds the tag and the release for every version in the
-   changelog that does not have them yet.
+3. GitHub also adds the tag and the release for every version in the changelog that does not have them yet.
+   If that fails, start it again from Actions > Release > Run workflow.
 
 ## License
 
