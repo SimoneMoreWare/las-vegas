@@ -172,10 +172,13 @@ test('tournament: nobody joins after the first knock-out; leaving can decide it'
   const g = make({ rebuy: false }, 3); g.start(); g.add('late', 'Late'); g.act(g.turn, 'fold'); g.act(g.turn, 'fold');
   g.get('p2').chips = 0; g.crown(); assert.throws(() => g.add('x', 'X')); g.leave('late'); assert.equal(g.champion, null); g.leave('p0'); assert.equal(g.champion.id, 'p1');
 });
-test('the ante doubles every N hands', () => {
-  const g = make({ rebuy: false, grow: 2 }, 3), a = [];
-  for (let i = 0; i < 5; i++) { g.start(); a.push(g.ante); g.act(g.turn, 'fold'); g.act(g.turn, 'fold'); }
-  assert.deepEqual(a, [10, 10, 20, 20, 40]);
+test('in a tournament the ante goes up with time, one step per hand at most', () => {
+  let now = 0; const min = 60000, play = g => { g.start(); const a = g.ante; while (g.live.length > 1 && g.running) g.act(g.turn, 'fold'); return a; };
+  const game = rules => { const g = new Game({ rules, clock: () => now }); for (let i = 0; i < 3; i++) g.add('p' + i, 'P' + i); return g; };
+  now = 5e9; let g = game({ rebuy: false, rise: 3 }); const a = [play(g)]; assert.equal(g.view('p0').dueAnte, 10);
+  now += 2 * min; a.push(play(g)); now += min; assert.equal(g.view('p0').dueAnte, 20); a.push(play(g)); now += 3 * min; a.push(play(g)); now += 60 * min; a.push(play(g), play(g));
+  assert.deepEqual(a, [10, 10, 20, 30, 50, 80]);
+  for (const rules of [{ rebuy: true, rise: 3 }, { rebuy: false, rise: 0 }]) { g = game(rules); play(g); now += 60 * min; assert.equal(play(g), 10); }
 });
 test('bet limits', () => {
   let g = make({ limit: 'pot' }, 3); g.start(); assert.equal(g.options(g.turn).maxTo, 30);
@@ -185,13 +188,13 @@ test('bet limits', () => {
   assert.equal(g.options(g.turn).canRaise, false);
 });
 test('invalid rules are rejected', () => {
-  for (const r of [{ hand: 2 }, { hand: 6 }, { board: 7 }, { board: 3, open: 3 }, { limit: 'x' }, { faces: 1 }, { rebuy: 'no' }, { grow: -1 }, { hand: '3' }]) assert.throws(() => checkRules(r));
+  for (const r of [{ hand: 2 }, { hand: 6 }, { board: 7 }, { board: 3, open: 3 }, { limit: 'x' }, { faces: 1 }, { rebuy: 'no' }, { rise: -1 }, { hand: '3' }]) assert.throws(() => checkRules(r));
   assert.deepEqual(checkRules({ evil: 1 }), checkRules()); assert.equal(seats(checkRules({ hand: 5 })), 9);
 });
 test('random rules: hands always end, chips and cards add up', () => {
   for (let t = 0; t < 400; t++) {
     const board = 3 + ri(4), b = () => ri(2) === 0;
-    const rules = checkRules({ hand: 3 + ri(3), board, open: ri(Math.min(4, board)), faces: b(), pass: b(), unpaired: b(), twoWinners: b(), oneAce: b(), rebuy: b(), limit: ['none', 'pot', 'fixed'][ri(3)], grow: ri(3) });
+    const rules = checkRules({ hand: 3 + ri(3), board, open: ri(Math.min(4, board)), faces: b(), pass: b(), unpaired: b(), twoWinners: b(), oneAce: b(), rebuy: b(), limit: ['none', 'pot', 'fixed'][ri(3)], rise: ri(3) });
     const g = make(rules, 2 + ri(seats(rules) - 1), 200);
     for (let h = 0; h < 6 && g.ready().length > 1 && !g.champion; h++) {
       const sum = g.players.filter(p => !p.left).reduce((s, p) => s + p.chips, 0); let k = 0;

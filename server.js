@@ -239,6 +239,8 @@ const api = {
   pause(b) {
     const { room } = b.on === true ? authHost(b) : authLead(b), { hand } = room.game;
     if (b.on === true && !room.paused) { if (room.broke === hand) fail(409, 'one_pause'); room.broke = hand; }
+    if (b.on === true) room.pausedAt ??= Date.now();
+    else if (room.pausedAt) { room.game.began += Date.now() - room.pausedAt; room.pausedAt = null; } // a break does not raise the ante
     room.paused = b.on === true; room.sync(); return {};
   },
   lock(b) { const { room } = authHost(b); room.locked = b.on === true; room.sync(); return {}; },

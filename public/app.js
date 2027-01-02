@@ -27,14 +27,14 @@ const tErr = e => TEXT[lang]['err_' + e.message] || t('err_generic');
 
 /* ---- Table options: remembered for next time ---- */
 const SHAPE = ['hand', 'board', 'open', 'faces', 'pass', 'unpaired', 'twoWinners'];
-const CHOICES = { rebuy: [false, true], hand: [3, 4, 5], board: [3, 4, 5, 6], open: [0, 1, 2, 3], limit: ['none', 'pot', 'fixed'], faces: [false, true], twoWinners: [false, true], oneAce: [false, true], pass: [false, true], unpaired: [false, true], grow: [0, 5, 10, 20] };
+const CHOICES = { rebuy: [false, true], hand: [3, 4, 5], board: [3, 4, 5, 6], open: [0, 1, 2, 3], limit: ['none', 'pot', 'fixed'], faces: [false, true], twoWinners: [false, true], oneAce: [false, true], pass: [false, true], unpaired: [false, true], rise: [0, 3, 5, 8] };
 let setup;
 // 'rules' is where versions before 0.12 kept them, when repeated ranks in the middle were normal.
 try { setup = checkRules(store.get('setup') || { rebuy: false, ...store.get('rules'), unpaired: true }); } catch { setup = checkRules({ rebuy: false }); }
 const FIRST = checkRules({ rebuy: false });
 const shapeOf = name => ({ ...RULES, ...PRESETS[name] });
 const presetOf = r => Object.keys(PRESETS).find(n => SHAPE.every(k => shapeOf(n)[k] === r[k])) || 'custom';
-const choiceText = (k, x) => k === 'rebuy' ? t('rb_' + x) : k === 'limit' ? t('l_' + x) : k === 'grow' ? (x ? t('every', x) : t('never')) : typeof x === 'boolean' ? t(x ? 'yes' : 'no') : x;
+const choiceText = (k, x) => k === 'rebuy' ? t('rb_' + x) : k === 'limit' ? t('l_' + x) : k === 'rise' ? (x ? t('every', x) : t('never')) : typeof x === 'boolean' ? t(x ? 'yes' : 'no') : x;
 function drawOptions() {
   const field = k => `<label><span>${t('o_' + k)}</span><select id="o-${k}" data-k="${k}">${CHOICES[k].map((x, i) => `<option value="${i}"${x === setup[k] ? ' selected' : ''}>${choiceText(k, x)}</option>`).join('')}</select></label>`;
   const now = presetOf(setup), names = [...Object.keys(PRESETS), ...(now === 'custom' ? ['custom'] : [])];
@@ -224,7 +224,7 @@ const mini = c => c ? `<div class="mini${red(c)}${c.gone ? ' gone' : ''}">${RANK
 const COLORS = ['#e0457b', '#6a4bd0', '#d9731a', '#2176c7', '#a8328f', '#2f8f4e', '#c43c3c', '#7a5a2e', '#3c5a99', '#8a2f5f'];
 const colorOf = name => COLORS[[...String(name)].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7) % COLORS.length];
 const ava = name => `<div class="ava" style="--c:${colorOf(name)}"><svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" pathLength="1" stroke-dasharray="1"/></svg>${esc([...String(name)][0].toUpperCase())}</div>`;
-const PC = '<i class="pc">PC</i>';
+const PC = '<i class="pc">BOT</i>';
 
 /* ---- Motion: answers what just happened, never decoration, with a switch in the menu ---- */
 // On for everyone, whatever the device says: the switch is in the menu.
@@ -363,6 +363,7 @@ function render(s) {
   const won = id => wins.some(w => w.id === id), paid = id => wins.find(w => w.id === id)?.amount;
   const i = s.players.indexOf(me), foes = [...s.players.slice(i + 1), ...s.players.slice(0, i)];
   const fresh = lastHand !== s.hand; lastHand = s.hand;
+  if (fresh && was && s.ante > was.ante && !s.final && s.hand > 1) toast(t('anteUp', num(s.ante)));
   const pill = (p, x) => `<span class="pill${won(p.id) ? ' win' : ['raise', 'bet', 'allin'].includes(p.last) && !end ? ' hot' : ''}">${x}</span>`;
 
   /* other players */
@@ -412,7 +413,7 @@ function render(s) {
     const got = s.board.filter(Boolean).length === s.rules.open ? me.cards.filter(c => c.from) : [];
     if (got.length) msg += `<p>${t('gotCards', got.map(c => `<em>${cardName(c)}</em> ${t('from', '').trim()} ${esc(c.from)}`).join(', '))}</p>`;
   } else if (end) {
-    msg = (s.champion ? `<p class="big champ">${s.champion.id === s.me ? t('youChampion') : t('champion', esc(s.champion.name))}</p>` : '') + (s.result.final === 'chips' ? `<p>${t('finalChips')}</p>` : s.result.final === 'level' ? `<p>${t('finalLevel')}</p>` : s.finalNext ? `<p>${t('finalNext')}</p>` : '') +
+    msg = (s.champion ? `<p class="big champ">${s.champion.id === s.me ? t('youChampion') : t('champion', esc(s.champion.name))}</p>` : '') + (s.result.final === 'chips' ? `<p>${t('finalChips')}</p>` : s.result.final === 'level' ? `<p>${t('finalLevel')}</p>` : s.finalNext ? `<p>${t('finalNext')}</p>` : s.dueAnte > s.ante && !s.champion ? `<p>${t('anteNext', num(s.dueAnte))}</p>` : '') +
       wins.map(w => `<p>${w.id === s.me ? t('youWin') : t('wins', esc(w.name))} <em>${num(w.amount)}</em> ${w.tags.map(k => t('by_' + k)).join(t('and')) || t('by_side')}</p>`).join('');
   }
   setHTML($('msg'), msg);
@@ -511,6 +512,8 @@ $('acts').onclick = e => {
 
 $('hand').onclick = e => {
   const el = e.target.closest('button');
+  // Some people try to throw a card away by tapping it.
+  if (el && v && !v.paused && ['bet', 'reveal'].includes(v.phase) && !el.classList.contains('gone')) return toast(t('noDiscard'));
   if (!el || !v?.passing || v.paused) return;
   const k = +el.dataset.i;
   picks = picks.includes(k) ? picks.filter(x => x !== k) : picks.length < 2 ? [...picks, k] : [picks[0], k];
@@ -640,29 +643,46 @@ $('kicks').onclick = e => {
 
 /* ---- The guide: a few words while playing the first hand, alone or with friends, then never again ---- */
 let guided = false, taught = {}, guidedHands = 0;
+let coachPages = '', coachAt = 0;
 function coach(s, me) {
   let say;
   const T = TEXT[lang].coach, wins = s.result?.wins || [], up = s.board.filter(Boolean), c = up.at(-1), kept = me.cards.filter(x => !x.gone);
   // Each explanation of the buttons stays for the whole turn in which it first appears.
-  const turnText = k => (taught[k] ??= s.turnSeq) === s.turnSeq && T[k];
-  if (guidedHands && guided && s.phase !== 'end' && guidedHands < s.hand && (s.solo || taught.done)) guided = false;
+  const turnText = k => (taught[k] ??= s.turnSeq) === s.turnSeq;
+  if (guidedHands && guided && s.phase !== 'end' && guidedHands < s.hand && taught.done) guided = false;
   if (!guided || me.auto || s.paused) say = '';
-  else if (s.phase === 'lobby') say = T.lobby;
-  else if (!me.inHand) say = me.chips ? T.wait : '';
-  else if (s.passing) say = T.pass;
+  else if (s.phase === 'lobby') say = T.tour(s.rules);
   else if (s.phase === 'end') {
-    const tags = wins.flatMap(w => w.tags);
-    say = tags.includes('vegas') ? T.vegas : tags.includes('solo') ? T.solo : wins.some(w => w.tags.includes('max') && w.tags.includes('min')) ? T.both : T.split;
-    // Whoever folds at once has not seen much: they are guided again in the next hand.
-    if (guidedHands !== s.hand) { guidedHands = s.hand; taught.n = (taught.n || 0) + 1; if (!me.folded || s.solo || taught.n > 2) { taught.done = true; store.set('learned', true); } }
-  } else if (me.folded) say = T.folded;
-  else if (s.options && (s.options.toCall ? turnText('call') : turnText('check'))) say = s.options.toCall ? T.call(num(s.options.toCall)) : T.check;
-  else if (s.duel) say = '';
+    const who = tag => wins.filter(w => w.tags.includes(tag)).map(w => s.players.find(p => p.id === w.id)).filter(Boolean), names = a => a.map(p => p === me ? t('you') : p.name).join(', ');
+    const sum = (p, hi) => totals(s, p, p.cards.filter(x => x && !x.gone))[hi], hi = who('max'), lo = who('min');
+    if (guidedHands !== s.hand && me.inHand) {
+      // With friends it takes two hands played to the end, or four in all: whoever folds at once has not seen much.
+      guidedHands = s.hand; taught.hands = (taught.hands || 0) + 1; taught.full = (taught.full || 0) + !me.folded;
+      if (s.solo || taught.full > 1 || taught.hands > 3) { taught.done = true; store.set('learned', true); }
+    }
+    say = who('vegas').length ? T.vegas(names(who('vegas')), who('vegas')[0] === me) : who('solo').length ? T.solo : !hi.length || !lo.length ? '' : hi.length === 1 && lo.length === 1 && hi[0] === lo[0] ? T.both(names(hi)) : T.split(names(hi), sum(hi[0], 1), names(lo), sum(lo[0], 0));
+    if (say && taught.done) say += ' ' + T.done;
+  } else if (!me.inHand) say = me.chips ? T.wait : '';
+  else if (s.passing) say = T.pass;
+  else if (me.folded) say = T.folded;
+  else if (s.options && turnText(s.options.toCall ? 'call' : 'check')) {
+    say = s.options.toCall ? T.call(num(s.options.toCall)) : T.check;
+    if (!c && !taught.tour && turnText('rule')) say = [T.tour(s.rules)[1], say];
+  } else if (s.duel) say = '';
   else if (!c) say = T.start(low(kept), high(kept));
   else say = me.cards.some(x => x.gone && x.r === c.r) ? T.hit(RANK[c.r], kept.length) : T.miss(RANK[c.r], [...new Set([low(kept), high(kept)])].join(' / '));
-  $('coach').hidden = !say; $('coachOff').hidden = s.phase === 'end'; $('game').classList.toggle('guided', !!say); $('game').classList.toggle('done', s.phase === 'end');
-  if ($('coachText').textContent !== say) $('coachText').textContent = say;
+  const pages = [].concat(say || []), key = pages.join('|');
+  if (key !== coachPages) { coachPages = key; coachAt = 0; }
+  const more = coachAt < pages.length - 1, text = pages[coachAt] || '';
+  if (s.phase === 'lobby' && pages.length && !more) taught.tour = true;
+  $('coach').hidden = !text; $('coachOff').hidden = s.phase === 'end' || more; $('coachNext').hidden = !more; $('coachNext').textContent = t('next', `${coachAt + 1}/${pages.length}`);
+  // In the lobby there is room, and the code to send must stay in view.
+  $('game').classList.toggle('guided', !!text && s.phase !== 'lobby'); $('game').classList.toggle('done', s.phase === 'end'); $('game').classList.toggle('touring', !!text && s.phase === 'lobby');
+  if ($('coachText').textContent !== text) $('coachText').textContent = text;
 }
+const coachAgain = () => coach(v, v.players.find(p => p.id === v.me));
+$('coachNext').onclick = () => { coachAt++; if (v) coachAgain(); };
+$('guideMe').onclick = () => { $('rules').close(); guided = true; taught = {}; guidedHands = 0; if (v) coachAgain(); };
 $('coachOff').onclick = () => { guided = false; store.set('learned', true); $('coach').hidden = true; $('game').classList.remove('guided'); };
 
 /* ---- The demo on the home screen: the whole idea of the game in five steps ---- */
@@ -738,8 +758,8 @@ $('solo').onclick = () => openSetup(true);
 $('go').onclick = e => forSolo ? ($('setup').close(), link = solo(myName(false))) : enter(e.target, 'create', { ante: +$('ante').value, stack: +$('stack').value, rules: setup });
 $('join').onclick = e => $('codeIn').value.trim().length === 4 ? enter(e.target, 'join', { code: $('codeIn').value.trim() }) : toast(t('codeLen'));
 $('menuBtn').onclick = () => $('menu').showModal();
-$('howTo').onclick = () => $('rules').showModal();
-$('help').onclick = () => { $('menu').close(); $('rules').showModal(); };
+$('howTo').onclick = () => { $('guideMe').hidden = true; $('rules').showModal(); };
+$('help').onclick = () => { $('menu').close(); $('guideMe').hidden = false; $('rules').showModal(); };
 // Tapping outside a sheet closes it.
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close(); }));
 $('privacyBtn').onclick = () => $('privacy').showModal();

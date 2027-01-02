@@ -65,14 +65,16 @@ You can also set every rule yourself when you create a table:
 - high and low go to different players
 - an ace counts 1 or 11, never both
 - bets limited to the pot, or to one ante at a time
-- without chips you are out and the last one left wins (the ante can rise), or you can get more
+- without chips you are out and the last one left wins, or you can get more
+- in a tournament the ante goes up every 3, 5 or 8 minutes, or never
 
 The host can add computer players, easy or normal, lock the table or change its code, but cannot remove people.
-If someone goes missing or leaves, the computer plays for them.
+If someone goes missing or leaves, a bot plays for them.
 
 ## Thanks
 
-To the first beta testers, the friends who played a whole evening and said what did not work. Version 0.12.0 comes from them.
+To the first beta testers, who played a whole evening and said what did not work: **Matteo**, **Gigi**, **Alessandro** and **LUCIAELENA**.
+Versions 0.12.0 and 0.13.0 come from them.
 
 ## For developers
 

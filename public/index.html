@@ -112,7 +112,7 @@
     </main>
     <div id="rail" role="img"><b class="l" data-t="lowIs"></b><div id="track"></div><b class="r" data-t="highIs"></b></div>
     <div id="me">
-      <div id="coach" role="status" hidden><p id="coachText"></p><button id="coachOff" class="flat" data-ta="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <div id="coach" role="status" hidden><p id="coachText"></p><button id="coachNext" hidden></button><button id="coachOff" class="flat" data-ta="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div id="reacts" hidden></div>
       <div id="raise" hidden>
         <div class="row" id="sum"><button id="less" data-ta="less">−</button><output id="amount" for="slider"></output><button id="moreAmt" data-ta="moreAmt">+</button></div>
@@ -147,7 +147,7 @@
   <button id="motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5l7 7-7 7M4 7h6M2 12h10M4 17h6"/></svg><span id="motionText"></span></button>
   <button id="exit" class="coral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11m-4-4 4 4-4 4"/></svg><span data-t="leave"></span></button></div>
   <div class="seg" role="group" aria-label="Language / Lingua"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div></dialog>
-<dialog id="rules" data-ta="howTo"><h2 data-t="howTo"></h2><div class="rulesText"></div><button id="rulesOk" class="gold" data-t="gotIt"></button></dialog>
+<dialog id="rules" data-ta="howTo"><h2 data-t="howTo"></h2><div class="rulesText"></div><button id="guideMe" data-t="guideMe" hidden></button><button id="rulesOk" class="gold" data-t="gotIt"></button></dialog>
 <dialog id="privacy" aria-label="Privacy"><h2>Privacy</h2><p data-t="privacy1"></p><p data-t="privacy2"></p><p data-t="privacy3"></p><p data-t="privacy4"></p><p><a href="https://github.com/SimoneMoreWare/las-vegas/issues" target="_blank" rel="noopener" data-t="privacyAsk"></a></p><button id="privacyOk" class="gold" data-t="close"></button></dialog>
 <dialog id="stats" data-ta="statsTitle"><h2 data-t="statsTitle"></h2><ol class="scores"></ol><h3 data-t="pastTitle"></h3><div class="past"></div><button id="statsOk" class="gold" data-t="close"></button></dialog>
 <dialog id="curio" data-ta="curioTitle"><h2 data-t="curioTitle"></h2><div id="curioHand"></div><h3 data-t="chances"></h3><table id="curioTable"></table><p id="curioNote" class="small"></p>

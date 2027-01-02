@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0
+
+More from the first evening: the tournament could take too long, and people new to this kind of game did not see how discards and prizes work.
+
+- In a tournament the ante goes up every 3 minutes: 10, 20, 30, 50, 80 and so on. Choose 5 or 8 minutes, or never, when you create the table. It replaces the option to double it every few hands
+- Whoever plays for the first time gets a short tour while waiting for the others, in five steps
+- It says clearly that you never choose what to discard, and so does tapping one of your cards
+- At the end of a guided hand you read who had the highest and the lowest total, and why they won
+- "Guide me while I play", in the rules, starts the guide again
+- The stand-in for a missing player is now called a bot
+
 ## 0.12.0
 
 Changes that came from the first evening with real players.

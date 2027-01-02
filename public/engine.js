@@ -11,8 +11,8 @@
   // faces: any face card discards any other; pass: one card to each neighbour before betting
   // unpaired: no repeated rank in the middle; twoWinners: high and low go to different players
   // oneAce: an ace counts 1 or 11, never both, so it cannot win high and low together
-  // limit: none, pot or fixed; rebuy: false means out when the chips run out; grow: the ante doubles every N hands
-  const RULES = { hand: 3, board: 5, open: 0, faces: false, pass: false, unpaired: true, twoWinners: false, oneAce: false, limit: 'none', rebuy: true, grow: 0 };
+  // limit: none, pot or fixed; rebuy: false means out when the chips run out; rise: in a tournament the ante goes up every N minutes
+  const RULES = { hand: 3, board: 5, open: 0, faces: false, pass: false, unpaired: true, twoWinners: false, oneAce: false, limit: 'none', rebuy: true, rise: 3 };
   const PRESETS = {
     classic: {},
     light: { board: 4, open: 2 },
@@ -23,10 +23,12 @@
     const r = { ...RULES };
     for (const k in RULES) if (x && Object.hasOwn(x, k)) r[k] = x[k];
     const int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
-    const ok = int(r.hand, 3, 5) && int(r.board, 3, 6) && int(r.open, 0, 3) && r.open < r.board && int(r.grow, 0, 50)
+    const ok = int(r.hand, 3, 5) && int(r.board, 3, 6) && int(r.open, 0, 3) && r.open < r.board && int(r.rise, 0, 60)
       && ['none', 'pot', 'fixed'].includes(r.limit) && ['faces', 'pass', 'unpaired', 'twoWinners', 'oneAce', 'rebuy'].every(k => typeof r[k] === 'boolean');
     return ok ? r : err('bad_rules');
   }
+  // Each step is about half as much again. A fixed amount each time would matter less and less, just when it is needed.
+  const STEPS = [1, 2, 3, 5, 8, 12, 20, 30, 50, 80, 120, 200, 300, 500, 800];
   const LEVELS = ['easy', 'normal'];
   const BOT_NAMES = ['Carmela', 'Totò', 'Nonna Pina', 'Don Gennaro', 'Zia Rosa', 'Peppino', 'Assunta', 'Ciccio', 'Donna Sofia'];
 
@@ -77,8 +79,8 @@
   const split = (amount, n) => Array.from({ length: n }, (_, i) => Math.floor(amount / n) + (i < amount % n ? 1 : 0));
 
   class Game {
-    constructor({ ante = 10, stack = 1000, rules, randInt = n => Math.floor(Math.random() * n) } = {}) {
-      Object.assign(this, { ante, stack, randInt, players: [], phase: 'lobby', hand: 0, board: [], shown: 0,
+    constructor({ ante = 10, stack = 1000, rules, randInt = n => Math.floor(Math.random() * n), clock = Date.now } = {}) {
+      Object.assign(this, { ante, stack, randInt, clock, began: 0, step: 0, players: [], phase: 'lobby', hand: 0, board: [], shown: 0,
         turn: null, turnSeq: 0, curBet: 0, minRaise: ante, dealer: null, result: null,
         nextAnte: null, history: [], past: [],
         rules: checkRules(rules), baseAnte: ante, from: 0, someoneOut: false, champion: null, raises: 0,
@@ -93,7 +95,7 @@
     addBot(id, level) {
       if (!LEVELS.includes(level)) err('bad_request');
       const taken = new Set(this.players.map(p => p.name));
-      return this.add(id, BOT_NAMES.find(n => !taken.has(n)) || 'PC', level);
+      return this.add(id, BOT_NAMES.find(n => !taken.has(n)) || 'Bot', level);
     }
     add(id, name, bot = null) {
       this.players = this.players.filter(p => !p.left || (this.running && p.total));
@@ -130,6 +132,13 @@
       p.chips = this.stack; p.rebuys++;
     }
     win(p) { p.titles++; this.champion = { id: p.id, name: p.name }; }
+    // Never more than one step per hand, however long it took.
+    get dueStep() {
+      const { rise, rebuy } = this.rules;
+      if (!rise || rebuy || this.hand === this.from) return this.step;
+      return Math.min(this.step + 1, STEPS.length - 1, Math.max(this.step, Math.floor((this.clock() - this.began) / (rise * 60000))));
+    }
+    get dueAnte() { const s = this.dueStep; return s ? Math.min(this.baseAnte * STEPS[s], this.stack) : this.ante; }
     // With two players most hands just split the pot, so a tournament that is down to two ends with one last hand.
     get finalNext() { return this.cup && this.someoneOut && !this.running && this.players.filter(p => !p.left && p.chips > 0).length === 2; }
     // The same inside a hand that started with more players: when two are left, betting stops.
@@ -144,7 +153,7 @@
     restart() {
       if (!this.champion) err('bad_move');
       for (const p of this.players) Object.assign(p, { chips: this.stack, base: null, rebuys: 0, hands: 0, vegas: 0, cards: [], inHand: false, folded: false, total: 0, last: '' });
-      this.past = []; this.history = []; this.champion = null; this.someoneOut = false; this.from = this.hand; this.final = false;
+      this.past = []; this.history = []; this.champion = null; this.someoneOut = false; this.from = this.hand; this.final = false; this.step = 0;
       this.ante = this.baseAnte; this.nextAnte = null; this.board = []; this.shown = 0; this.result = null; this.phase = 'lobby'; this.turnSeq++;
     }
     // Mid-hand the new ante waits for the next deal.
@@ -177,8 +186,9 @@
       this.dealer = order.find(p => inHand.includes(p)).id;
       this.final = this.finalNext; this.dealt = inHand.length; this.lastBet = false;
       if (this.nextAnte) { this.ante = this.nextAnte; this.nextAnte = null; }
-      const played = this.hand - this.from, { rules } = this;
-      if (rules.grow && played && played % rules.grow === 0) this.ante = Math.min(this.ante * 2, this.stack);
+      const { rules } = this;
+      if (this.hand === this.from) this.began = this.clock();
+      this.ante = this.dueAnte; this.step = this.dueStep;
       let d = shuffle(deck(), this.randInt);
       this.board = [];
       // Ranks must differ: choose the middle first, so a full table never runs out of cards.
@@ -388,7 +398,7 @@
       return {
         rules: this.rules, champion: this.champion, seats: seats(this.rules),
         passing: this.phase === 'pass' && mine?.inHand && !mine.folded && !mine.give ? this.neighbours(me) : null,
-        me, phase: this.phase, hand: this.hand, ante: this.ante, nextAnte: this.nextAnte, stack: this.stack, dealer: this.dealer,
+        me, phase: this.phase, hand: this.hand, ante: this.ante, nextAnte: this.nextAnte, dueAnte: this.phase === 'end' ? this.dueAnte : null, stack: this.stack, dealer: this.dealer,
         final: this.final, finalNext: this.finalNext, duel: this.running && this.duel, lastBet: this.lastBet,
         pot: this.phase === 'end' ? this.result.pot : this.pot,
         turn: this.turn, turnSeq: this.turnSeq, curBet: this.curBet, options: this.options(me), result: this.result,

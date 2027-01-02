@@ -109,6 +109,11 @@ with a split pot or a tie, so betting mostly moved chips back and forth. Inside 
 therefore stops at two, except for one round when someone holds a single card. In a tournament the last two play one
 final hand with everything in the pot. A table of only two people from the start plays with normal bets.
 
+**The ante goes up with time.** In a tournament it follows 1, 2, 3, 5, 8, 12, 20 times the starting one, a step every
+3 minutes and never more than one step per hand. In a simulation with five cautious players at the pace of real people, half of
+the tournaments ended within 32 minutes, against 73 with a fixed increase every 5 minutes and over 2 hours with none. A fixed
+increase counts for less and less, just when the game should be closing. Breaks do not count as time.
+
 **An ace worth 1 or 11, but not both** (table option). Whoever would win high and low with the same ace must give up
 one. The engine tries both values and keeps the one that pays that player more. An ace keeps one value across all
 side pots, and a choice can change who else wins, so it repeats until nobody wins both ways with an ace.
