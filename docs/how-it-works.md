@@ -131,6 +131,9 @@ counted exactly, going through every combination of ranks still to come and reme
 - **Files**: the server only serves a fixed list, so asking for `../` leads nowhere.
 - **Uninvited players**: the host can remove a player, lock the table, or change its code. Seats are recognised by their
   own key, so a phone that was offline during the change still comes back.
+- **Who is the host**: whoever made the table. Every host command is checked against the seat's key. If the host is away
+  for 30 seconds the first connected player takes over, and the maker gets the role back on return. Nobody can remove the
+  maker until they have been away for 5 minutes.
 - **Browser rules**: a Content-Security-Policy lets the page load only our own files, so even an injected script would not
   run. Other sites cannot show the game in a frame or create tables through a visitor's browser.
 - **Flooding**: per address, 300 requests in 10 seconds and 60 open streams; per seat, 4 streams. A phone that stops

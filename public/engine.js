@@ -352,7 +352,7 @@
         turn: this.turn, turnSeq: this.turnSeq, curBet: this.curBet, options: this.options(me), result: this.result,
         board: this.board.map((c, i) => i < this.shown ? c : null),
         players: this.players.filter(p => !p.left || (this.running && p.inHand)).map(p => ({
-          id: p.id, name: p.name, bot: p.bot, chips: p.chips, rebuys: p.rebuys, connected: p.connected,
+          id: p.id, name: p.name, bot: p.bot, chips: p.chips, rebuys: p.rebuys, connected: p.connected, left: p.left,
           inHand: p.inHand, folded: p.folded, bet: p.bet, last: p.last,
           cards: p.cards.map(c => p.id === me ? c : c.gone || (open && !p.folded) ? { r: c.r, s: c.s, gone: c.gone } : null),
           chose: this.phase === 'pass' && !!p.give

@@ -4,7 +4,7 @@ const { Game, botMove, botPass } = require('../public/engine.js');
 const PORT = 3912, URL_ = `http://127.0.0.1:${PORT}`, table = { name: 'Ann', ante: 10, stack: 1000 };
 let child, errors = '';
 test.before(async () => {
-  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5, MAX_ROOMS: 30 }, stdio: ['ignore', 'pipe', 'pipe'] });
+  child = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT, CLIENT_IP_HEADER: 'x-test-ip', BOT_MS: 5, REVEAL_MS: 5, MAX_ROOMS: 30, HOST_AWAY_MS: 300, OWNER_AWAY_MS: 900 }, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stderr.on('data', d => errors += d);
   await new Promise((ok, no) => { child.stdout.once('data', ok); child.once('exit', no); });
 });
@@ -99,4 +99,19 @@ test('a removed player cannot come back to a locked table or with the old code',
   const s = await last(bob); // Bob still holds the old code
   assert.notEqual(s.code, host.code); assert.equal(s.locked, false); assert.deepEqual(s.players.map(p => p.name), ['Ann', 'Bob']);
   assert.equal((await post('join', { name: 'Dan', code: s.code }, '8.0.0.4')).status, 200);
+});
+test('the host role survives a short drop, passes on after a long one, and returns to the maker', async () => {
+  const open = async seat => { const stop = new AbortController(), r = await fetch(`${URL_}/api/stream`, { method: 'POST', body: JSON.stringify(seat), signal: stop.signal }), o = { cut: () => stop.abort() }; (async () => { for await (const c of r.body) for (const l of Buffer.from(c).toString().split('\n')) if (l.startsWith('data: {')) o.s = JSON.parse(l.slice(6)); })().catch(() => {}); await wait(60); return o; };
+  const ann = await post('create', table, '9.0.0.1'), bob = await post('join', { name: 'Bob', code: ann.code }, '9.0.0.2');
+  const b = await open(bob), host = () => b.s.players.find(p => p.id === b.s.host).name;
+  assert.equal(host(), 'Ann'); // just made, page still opening
+  let a = await open(ann); const id = a.s.me;
+  a.cut(); await wait(80); assert.equal(host(), 'Ann');
+  a = await open(ann); a.cut(); await wait(450); assert.equal(host(), 'Bob');
+  assert.equal((await post('kick', { ...bob, id })).status, 400);
+  a = await open(ann); assert.equal(host(), 'Ann'); assert.equal((await post('pause', { ...bob, on: true })).status, 403);
+  a.cut(); await wait(1000); assert.equal(b.s.safe, null); assert.equal((await post('kick', { ...bob, id })).status, 200); await wait(30); assert.equal(host(), 'Bob');
+  b.cut();
+  const cat = await post('create', table, '9.0.0.3'), dan = await post('join', { name: 'Dan', code: cat.code }, '9.0.0.4'), d = await open(dan);
+  await post('leave', cat); await wait(30); assert.equal(d.s.players.find(p => p.id === d.s.host).name, 'Dan'); d.cut();
 });

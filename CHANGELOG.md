@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1
+
+- A short drop no longer costs the host their role, and whoever made the table gets it back on return
+- The maker of the table cannot be removed while away for less than 5 minutes
+- A player removed during a hand is shown as leaving, instead of still offering "Remove"
+
 ## 0.10.0
 
 - The host can lock the table, so nobody new joins

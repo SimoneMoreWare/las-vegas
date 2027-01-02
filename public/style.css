@@ -202,7 +202,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .scores small{grid-column:2}.up1{color:#0a6a6f}.down1{color:#b91d38}
 .past>div{padding:12px 0;border-bottom:2px solid #ecdcc6}.past p{margin:2px 0}
 .past .minis{margin:6px 0 0;align-items:center;gap:3px;flex-wrap:wrap}.past .minis span{width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.past .mini{box-shadow:0 0 0 1.5px #c9b191;background:#fff}
-#kicks div{display:flex;align-items:center;gap:10px;padding:7px 0}#kicks span{flex:1;overflow-wrap:anywhere}#kicks button{flex:none;min-height:44px;font-size:16px}
+#kicks div{display:flex;align-items:center;gap:10px;padding:7px 0}#kicks span{flex:1;overflow-wrap:anywhere}#kicks small{color:#6d5276;font-size:15px}#kicks div{min-height:58px}#kicks button{flex:none;min-height:44px;font-size:16px}
 #hostBox .row{align-items:center}#doorNote{margin:0 0 10px;font-size:15px;color:#6d5276}#doorNote b{color:var(--ink);letter-spacing:.06em}#doorNote+.row>*{flex:1}
 .lock{width:20px;height:20px;margin-right:6px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 #anteNote{margin-top:10px;font-size:15px;color:#6d5276}
